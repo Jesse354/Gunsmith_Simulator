@@ -16,6 +16,23 @@ public class Inventory : MonoBehaviour
         else ammoStacks.Add(new AmmoStack { caliber = caliber, ammoType = ammoType, quantity = amount });
     }
 
+    public int GetAmmoCount(CaliberData caliber, Enums.AmmoType ammoType)
+    {
+        AmmoStack existing = ammoStacks.Find(s => s.caliber == caliber && s.ammoType == ammoType);
+        return existing != null ? Mathf.Max(0, existing.quantity) : 0;
+    }
+
+    public int ConsumeAmmo(CaliberData caliber, Enums.AmmoType ammoType, int amount)
+    {
+        if (caliber == null || amount <= 0) return 0;
+        AmmoStack existing = ammoStacks.Find(s => s.caliber == caliber && s.ammoType == ammoType);
+        if (existing == null || existing.quantity <= 0) return 0;
+
+        int taken = Mathf.Min(existing.quantity, amount);
+        existing.quantity -= taken;
+        return taken;
+    }
+
     // --- ECs ---
     public void AddEC(EffectComponentData ec, int amount = 1)
     {
@@ -39,6 +56,7 @@ public class Inventory : MonoBehaviour
 
         stack.count--;
         weapon.equippedECs.Add(ec);
+        weapon.InvalidateStats();
         return true;
     }
 
@@ -48,6 +66,7 @@ public class Inventory : MonoBehaviour
         if (!weapon.equippedECs.Remove(ec)) return false;
 
         AddEC(ec, 1);
+        weapon.InvalidateStats();
         return true;
     }
 
@@ -78,15 +97,10 @@ public class Inventory : MonoBehaviour
     {
         if (index < 0 || index >= savedWeaponBuilds.Count) return null;
 
+        // Clone the saved template, including its authored EC list. Those ECs stay
+        // owned by the saved build; the runtime copy must not withdraw them from the pool.
         CraftedWeapon copy = savedWeaponBuilds[index].Clone();
-        List<EffectComponentData> intendedECs = new List<EffectComponentData>(copy.equippedECs);
-        copy.equippedECs.Clear();
-
-        foreach (EffectComponentData ec in intendedECs)
-        {
-            AttachEC(copy, ec);
-        }
-
+        copy.InvalidateStats();
         return copy;
     }
 

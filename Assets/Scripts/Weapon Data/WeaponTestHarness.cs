@@ -39,7 +39,7 @@ public class WeaponTestHarness : MonoBehaviour
 
         equippedWeapon.Equip(weapon);
 
-        WeaponData result = weapon.CalculateFinalStats();
+        WeaponStats result = weapon.CalculateFinalStats();
 
         Debug.Log($"Weapon: {result.weaponName}");
         Debug.Log($"Damage: {result.finalDamage}");

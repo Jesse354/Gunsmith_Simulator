@@ -78,8 +78,10 @@ public class InventoryTestHarness : MonoBehaviour
         inventory.AddBuild(weaponA);
         inventory.AddBuild(weaponB);
         inventory.AddEC(testEC, 1);
+        SeedReserveAmmo(weaponA);
+        SeedReserveAmmo(weaponB);
 
-        equippedWeapon.Equip(inventory.GetBuild(0));
+        equippedWeapon.Equip(inventory.EquipSavedBuild(0));
         LogState("Startup");
     }
 
@@ -87,13 +89,13 @@ public class InventoryTestHarness : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
-            equippedWeapon.Equip(inventory.GetBuild(0));
+            equippedWeapon.Equip(inventory.EquipSavedBuild(0));
             attack.weaponCheck(equippedWeapon);
             LogState("Switched to Build A");
         }
         if (Input.GetKeyDown(KeyCode.Alpha2))
         {
-            equippedWeapon.Equip(inventory.GetBuild(1));
+            equippedWeapon.Equip(inventory.EquipSavedBuild(1));
             attack.weaponCheck(equippedWeapon);
             LogState("Switched to Build B");
         }
@@ -117,7 +119,15 @@ public class InventoryTestHarness : MonoBehaviour
         string current = equippedWeapon.CurrentWeapon?.weaponName ?? "None";
         string aHasEC = inventory.GetBuild(0).equippedECs.Contains(testEC) ? "YES" : "no";
         string bHasEC = inventory.GetBuild(1).equippedECs.Contains(testEC) ? "YES" : "no";
+        bool equippedHasEC = equippedWeapon.CurrentWeapon != null && equippedWeapon.CurrentWeapon.equippedECs.Contains(testEC);
 
-        Debug.Log($"[{label}] Equipped: {current} | Pool: {poolCount} | A has EC: {aHasEC} | B has EC: {bHasEC}");
+        Debug.Log($"[{label}] Equipped: {current} | Pool: {poolCount} | A has EC: {aHasEC} | B has EC: {bHasEC} | Equipped has EC: {(equippedHasEC ? "YES" : "no")}");
+    }
+
+    private void SeedReserveAmmo(CraftedWeapon weapon)
+    {
+        CaliberData caliber = weapon != null ? weapon.GetCaliber() : null;
+        if (caliber == null) return;
+        inventory.AddAmmo(caliber, Enums.AmmoType.FMJ, 120);
     }
 }

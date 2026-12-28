@@ -7,9 +7,10 @@ public class EquippedWeapon : MonoBehaviour
     public void Equip(CraftedWeapon weapon)
     {
         CurrentWeapon = weapon;
+        CurrentWeapon?.InvalidateStats();
     }
 
-    public WeaponData GetCurrentStats()
+    public WeaponStats GetCurrentStats()
     {
         return CurrentWeapon != null ? CurrentWeapon.CalculateFinalStats() : null;
     }

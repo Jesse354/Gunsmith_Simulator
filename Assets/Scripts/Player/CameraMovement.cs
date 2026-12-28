@@ -23,31 +23,26 @@ public class CameraMovement : MonoBehaviour
 
     void LateUpdate()
     {
-        /*
-        if(playerHealth.IsDead == true) return;
-        if(playerHealth.IsDead == false)
-        */
-        {
-            lookHorizontal = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-            lookVertical = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        if (playerHealth != null && playerHealth.IsDead) return;
 
+        lookHorizontal = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        lookVertical = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+
+        if (playerBody != null)
             playerBody.Rotate(Vector3.up * lookHorizontal);
 
-            xRotation -= lookVertical;
-            xRotation = Mathf.Clamp(xRotation, -85f, 85f);
+        xRotation -= lookVertical;
+        xRotation = Mathf.Clamp(xRotation, -85f, 85f);
 
-            visualPitch = Mathf.MoveTowards(visualPitch, xRotation, kickSnapSpeed * Time.deltaTime);
-            transform.localRotation = Quaternion.Euler(visualPitch, 0f, 0f);
-        }
+        visualPitch = Mathf.MoveTowards(visualPitch, xRotation, kickSnapSpeed * Time.deltaTime);
+        transform.localRotation = Quaternion.Euler(visualPitch, 0f, 0f);
 
-        if (Mathf.Abs(pendingHorizontalKick) > 0.001f)
+        if (Mathf.Abs(pendingHorizontalKick) > 0.001f && playerBody != null)
         {
             float step = Mathf.MoveTowards(0f, pendingHorizontalKick, kickSnapSpeed * Time.deltaTime);
             playerBody.Rotate(Vector3.up * step);
             pendingHorizontalKick -= step;
         }
-
-        recoilController.ResetRecoil();
     }
 
     // Called by RecoilController when a shot fires — permanently commits the kick

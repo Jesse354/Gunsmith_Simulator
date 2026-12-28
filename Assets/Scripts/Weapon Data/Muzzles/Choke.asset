@@ -21,7 +21,7 @@ MonoBehaviour:
   damageModifier: 1
   attackSpeedModifier: 1
   handlingModifier: 1
-  accuracyModifier: 0.85
+  accuracyModifier: 1.15
   verticalRecoilModifier: 1
   horizontalRecoilModifier: 1
   reloadSpeedModifier: 1
