@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fd8f0773b582ab49a9672a120ee6c2c, type: 3}
+  m_Name: MPVO
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponPartData
+  partName: MPVO
+  partDescription: Medium Power Variable Optic for mid- to long-range combat.
+  partType: 7
+  affectedStats: 2
+  railPosition: 4
+  statusInflicted: 0
+  damageModifier: 1
+  attackSpeedModifier: 1
+  handlingModifier: 0.99
+  accuracyModifier: 1.2
+  verticalRecoilModifier: 1
+  horizontalRecoilModifier: 1
+  reloadSpeedModifier: 1
+  rateOfFireModifier: 1
+  magazineCapacityModifier: 1
+  armorPenModifier: 1
+  penValueModifier: 1
+  moveSpeedModifier: 1
+  zoom0Modifier: 4
+  zoom1Modifier: 8
+  zoom2Modifier: 12
+  soundModifier: 0
+  lightModifier: 0
+  irModifier: 0
+  isSpreadAmmo: 0
+  canAimDownSights: 1
+  proneVertRecoilMod: 1
+  proneHorizRecoilMod: 1

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a60228cbfa3da04d9969280e1d07242, type: 3}
+  m_Name: 50BMG_Receiver_BP
+  m_EditorClassIdentifier: Assembly-CSharp::ReceiverData
+  receiverName: .50 BMG Bullpup Receiver
+  chamberedFor: {fileID: 11400000, guid: 53b57b210391b8245a3f9e016f5bebd2, type: 2}
+  layout: 0
+  longBarrelHandlingMitigation: 0
+  reloadSpeedMultiplier: 1
