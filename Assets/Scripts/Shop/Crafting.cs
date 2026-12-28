@@ -1,2 +1,14 @@
-// Removed 2026-12-21: this feature was reverted at Jesse's request.
-// This empty file is only here so the project keeps compiling. Safe to delete.
+using UnityEngine;
+
+public class Crafting : MonoBehaviour
+{
+    public bool TryCraftPart(string partId)
+    {
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm == null || !gm.IsBlueprintUnlocked(partId)) return false;
+        int price = CampaignBalance.PartBuyPrice(partId);
+        if (!gm.TrySpend(price)) return false;
+        gm.AddPart(partId, 1);
+        return true;
+    }
+}

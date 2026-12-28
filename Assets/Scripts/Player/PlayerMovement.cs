@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
     private float gravityModifier = 1.5f;
 
     public bool isOnGround = true;
+    public bool uiBlocksMove;
 
     void Start()
     {
@@ -20,6 +21,13 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        if (uiBlocksMove)
+        {
+            horizontalInput = 0f;
+            forwardInput = 0f;
+            return;
+        }
+
         horizontalInput = Input.GetKey(KeyCode.D) ? 1 : Input.GetKey(KeyCode.A) ? -1 : 0;
         forwardInput = Input.GetKey(KeyCode.W) ? 1 : Input.GetKey(KeyCode.S) ? -1 : 0;
 

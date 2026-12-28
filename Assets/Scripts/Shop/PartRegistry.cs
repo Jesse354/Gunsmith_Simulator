@@ -1,2 +1,14 @@
-// Removed 2026-12-21: this feature was reverted at Jesse's request.
-// This empty file is only here so the project keeps compiling. Safe to delete.
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PartRegistry : MonoBehaviour
+{
+    public List<string> ListUnlockedParts()
+    {
+        var list = new List<string>();
+        if (GunsmithGameManager.Instance == null) return list;
+        foreach (var id in GunsmithGameManager.Instance.UnlockedBlueprints)
+            list.Add(id);
+        return list;
+    }
+}

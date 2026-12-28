@@ -1,2 +1,20 @@
-// Removed 2026-12-21: this feature was reverted at Jesse's request.
-// This empty file is only here so the project keeps compiling. Safe to delete.
+using UnityEngine;
+
+public class PlayerWallet : MonoBehaviour
+{
+    public int Cash
+    {
+        get { return GunsmithGameManager.Instance != null ? GunsmithGameManager.Instance.Cash : 0; }
+    }
+
+    public bool TrySpend(int amount)
+    {
+        return GunsmithGameManager.Instance != null && GunsmithGameManager.Instance.TrySpend(amount);
+    }
+
+    public void Add(int amount)
+    {
+        if (GunsmithGameManager.Instance != null)
+            GunsmithGameManager.Instance.AddCash(amount);
+    }
+}

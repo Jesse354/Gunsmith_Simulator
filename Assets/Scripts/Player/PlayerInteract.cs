@@ -6,7 +6,18 @@ public class PlayerInteract : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform lookOrigin;      // the camera
     [SerializeField] private TMP_Text promptText;       // text on the Canvas
+    [SerializeField] private UnityEngine.UI.Text fallbackPromptText;
     [SerializeField] private PlayerHealth playerHealth; // optional: no interacting while dead
+
+    public void BindLookOrigin(Transform origin)
+    {
+        lookOrigin = origin;
+    }
+
+    public void BindFallbackPrompt(UnityEngine.UI.Text text)
+    {
+        fallbackPromptText = text;
+    }
 
     [Header("Settings")]
     [SerializeField] private float interactRange = 3f;
@@ -15,6 +26,12 @@ public class PlayerInteract : MonoBehaviour
     private void Update()
     {
         if (playerHealth != null && playerHealth.IsDead)
+        {
+            SetPrompt("");
+            return;
+        }
+
+        if (ShopHud.UiOpen)
         {
             SetPrompt("");
             return;
@@ -52,6 +69,10 @@ public class PlayerInteract : MonoBehaviour
         if (promptText != null && promptText.text != text)
         {
             promptText.text = text;
+        }
+        if (fallbackPromptText != null && fallbackPromptText.text != text)
+        {
+            fallbackPromptText.text = text;
         }
     }
 }

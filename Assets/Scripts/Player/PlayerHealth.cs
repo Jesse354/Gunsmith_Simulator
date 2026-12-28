@@ -74,4 +74,13 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
         Died?.Invoke();
     }
+
+    public void Revive()
+    {
+        isDead = false;
+        playerCurrentHealth = playerMaxHealth;
+        if (cameraMovement != null) cameraMovement.enabled = true;
+        if (playerMovement != null) playerMovement.enabled = true;
+        if (playerReload != null) playerReload.enabled = true;
+    }
 }
