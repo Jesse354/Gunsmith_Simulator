@@ -22,6 +22,7 @@ public class ZombieAI : MonoBehaviour
     [SerializeField] private float repathInterval = 0.2f;
 
     private UnityEngine.AI.NavMeshAgent agent;
+    private PlayerHealth targetHealth;
     private float currentSpeed;
     private float lastRepathTime = -999f;
     private float lastAttackTime = -999f;
@@ -46,12 +47,22 @@ public class ZombieAI : MonoBehaviour
             GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
             if (playerObj != null) target = playerObj.transform;
         }
+
+        CacheTargetHealth();
     }
 
     // Update is called once per frame
     private void Update()
     {
         if (state == State.Dead || target == null) return;
+
+        if (targetHealth == null) CacheTargetHealth();
+        if (targetHealth != null && targetHealth.IsDead)
+        {
+            if (agent.hasPath) agent.ResetPath();
+            agent.isStopped = true;
+            return;
+        }
 
         float distToTarget = Vector3.Distance(transform.position, target.position);
 
@@ -98,6 +109,9 @@ public class ZombieAI : MonoBehaviour
 
     private void PerformAttack()
     {
+        if (targetHealth != null && targetHealth.IsDead) return;
+        if (!HasLineOfSightToTarget()) return;
+
         IDamageable victim = target.GetComponentInParent<IDamageable>();
         if (victim == null) return;
 
@@ -107,6 +121,40 @@ public class ZombieAI : MonoBehaviour
             armorPen = 0f,
             hitZone = Enums.HitZone.Unspecified
         });
+    }
+
+    private void CacheTargetHealth()
+    {
+        targetHealth = target != null ? target.GetComponentInParent<PlayerHealth>() : null;
+    }
+
+    private bool HasLineOfSightToTarget()
+    {
+        Vector3 origin = transform.position + Vector3.up * 1.0f;
+        Vector3 dest = target.position + Vector3.up * 1.0f;
+        Vector3 delta = dest - origin;
+        float distance = delta.magnitude;
+        if (distance <= 0.01f) return true;
+
+        RaycastHit[] hits = Physics.RaycastAll(origin, delta.normalized, distance, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                continue;
+
+            if (hit.transform == target || hit.transform.IsChildOf(target) || target.IsChildOf(hit.transform))
+                return true;
+
+            PlayerHealth hitHealth = hit.collider.GetComponentInParent<PlayerHealth>();
+            if (hitHealth != null && hitHealth == targetHealth)
+                return true;
+
+            return false;
+        }
+
+        return true;
     }
 
     private void FaceTarget()

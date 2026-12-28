@@ -23,7 +23,7 @@ MonoBehaviour:
   attackSpeedModifier: 1
   handlingModifier: 1.05
   accuracyModifier: 1.05
-  verticalRecoilModifier: 1.05
+  verticalRecoilModifier: 0.95
   horizontalRecoilModifier: 0.8
   reloadSpeedModifier: 1
   rateOfFireModifier: 1

@@ -18,6 +18,7 @@ MonoBehaviour:
   baseAccuracy: 77
   baseDamage: 240
   armorPen: 13
+  penValue: 24
   range: 217
   maxRateOfFire: 750
   projectiles: 1

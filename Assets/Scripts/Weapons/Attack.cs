@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class Attack : MonoBehaviour
-{   
+{
     public CraftedWeapon currentWeapon;
     public EquippedWeapon equippedWeapon;
     public OverPenetration overPenetration;
@@ -31,15 +31,22 @@ public class Attack : MonoBehaviour
     public void weaponCheck(EquippedWeapon equippedWeaponRef)
     {
         equippedWeapon = equippedWeaponRef;
-        currentWeapon = equippedWeaponRef.CurrentWeapon;
+        currentWeapon = equippedWeaponRef != null ? equippedWeaponRef.CurrentWeapon : null;
 
         if (currentWeapon != null)
         {
-            WeaponData stats = currentWeapon.CalculateFinalStats();
+            currentWeapon.InvalidateStats();
+            WeaponStats stats = currentWeapon.CalculateFinalStats();
             magCapacity = stats.magazineSize;
 
-            if (currentWeapon.currentAmmoInMag < 0)
+            if (stats.magazineSize < 0)
+            {
+                currentWeapon.currentAmmoInMag = -1;
+            }
+            else if (currentWeapon.currentAmmoInMag < 0)
+            {
                 currentWeapon.currentAmmoInMag = stats.magazineSize; // only fills on FIRST equip ever
+            }
         }
         else
         {
@@ -66,16 +73,20 @@ public class Attack : MonoBehaviour
     void Update()
     {
         if (Time.time < inputGraceEndTime) return;
-        
+
         if (ignoreInputThisFrame)
         {
             ignoreInputThisFrame = false;
             return;
         }
 
+        bool triggerHeld = Input.GetKey(KeyCode.Mouse0);
         bool triggerActive = (currentWeapon != null && currentWeapon.hasAutoSear)
-            ? Input.GetKey(KeyCode.Mouse0)
+            ? triggerHeld
             : Input.GetKeyDown(KeyCode.Mouse0);
+
+        if (!triggerHeld && recoil != null)
+            recoil.ResetRecoil();
 
         if (triggerActive && currentMagLevel != 0 && (playerHealth == null || !playerHealth.IsDead))
         {
@@ -85,9 +96,14 @@ public class Attack : MonoBehaviour
 
     private void TryFire()
     {
-        WeaponData stats = currentWeapon != null ? currentWeapon.CalculateFinalStats() : null;
+        WeaponStats stats = currentWeapon != null ? currentWeapon.CalculateFinalStats() : null;
+        if (currentWeapon != null && (stats == null || !stats.isComplete))
+            return;
 
         int targetRateOfFire = stats != null ? stats.finalRateOfFire : fistRateOfFire;
+        if (targetRateOfFire <= 0)
+            return;
+
         float delayBetweenShots = 60f / targetRateOfFire;
 
         if (Time.time >= nextFireTime)
@@ -97,22 +113,24 @@ public class Attack : MonoBehaviour
         }
     }
 
-    private void ExecuteAttack(WeaponData stats)
+    private void ExecuteAttack(WeaponStats stats)
     {
         float damage, range, accuracy, penetration, vertRecoil, horizRecoil, leftOvers;
         bool isMeleeAttack;
+        Enums.StatusType status = Enums.StatusType.None;
 
         if (stats != null)
         {
             damage = stats.finalDamage;
             range = stats.finalRange;
-            accuracy = stats.finalAccuracy;
+            accuracy = Mathf.Max(0f, stats.finalAccuracy);
             penetration = stats.finalPenetration;
             isMeleeAttack = stats.isMelee;
             projectileCount = stats.finalProjectileCount;
             vertRecoil = stats.finalVerticalRecoil;
             horizRecoil = stats.finalHorizontalRecoil;
             leftOvers = stats.finalPenValue;
+            status = stats.statusInflicted;
         }
         else
         {
@@ -126,6 +144,8 @@ public class Attack : MonoBehaviour
             horizRecoil = 0f;
             leftOvers = 0;
         }
+
+        if (shootOrigin == null) return;
 
         Vector3 recoiledForward = shootOrigin.forward;
 
@@ -158,17 +178,17 @@ public class Attack : MonoBehaviour
                     {
                         damage = damage,
                         armorPen = penetration,
-                        hitZone = Enums.HitZone.Unspecified
+                        hitZone = Enums.HitZone.Unspecified,
+                        statusInflicted = status
                     });
                 }
                 string combatType = currentWeapon == null ? "FISTS" : (isMeleeAttack ? "MELEE WEAPON" : "FIREARM");
-                Debug.Log($"[{combatType}] Hit: {hit.collider.name} | Raw damage: {damage} | AP: {penetration}%");
+                Debug.Log($"[{combatType}] Hit: {hit.collider.name} | Raw damage: {damage} | AP: {penetration}% | Status: {status}");
 
-                if (!isMeleeAttack && hitTarget != null && (leftOvers - hitTarget.penResist) > 0)
+                if (!isMeleeAttack && hitTarget != null && overPenetration != null && (leftOvers - hitTarget.penResist) > 0)
                 {
-                    
-                    overPenetration.Penetration(hit.point, finalDirection, stats, hitTarget);
-                    
+                    float remainingRange = Mathf.Max(0f, range - hit.distance);
+                    overPenetration.Penetration(hit.point, finalDirection, stats, hitTarget, remainingRange);
                 }
                 lastHitPoint = hit.point;
             }
@@ -179,7 +199,7 @@ public class Attack : MonoBehaviour
         }
 
         if (!isMeleeAttack && recoil != null)
-        {    
+        {
             recoil.ApplyRecoil(vertRecoil, horizRecoil);
         }
         if (currentWeapon != null && currentWeapon.currentAmmoInMag >= 1)

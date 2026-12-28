@@ -17,7 +17,7 @@ MonoBehaviour:
     recoil; disables Aim Down Sights
   partType: 2
   affectedStats: 28
-  railPosition: 0
+  railPosition: 2
   statusInflicted: 0
   damageModifier: 1
   attackSpeedModifier: 1

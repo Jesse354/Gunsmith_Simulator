@@ -23,9 +23,14 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (currentHealth <= 0f) return; // already dead, ignore further hits
 
         float finalDamage = ArmorDamageCalculator.ApplyArmor(info, armorRating);
-        Debug.Log($"{name} took {finalDamage} damage (raw {info.damage}, armor {armorRating}, AP {info.armorPen}%)");
+        Debug.Log($"{name} took {finalDamage} damage (raw {info.damage}, armor {armorRating}, AP {info.armorPen}%, status {info.statusInflicted})");
 
         currentHealth -= finalDamage;
+
+        if (info.statusInflicted == Enums.StatusType.Fire && currentHealth > 0f)
+        {
+            StartCoroutine(ApplyBurn(finalDamage * 0.15f));
+        }
 
         if (currentHealth <= 0f)
         {
@@ -46,5 +51,22 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         }
 
         Destroy(gameObject, 5f);
+    }
+
+    private System.Collections.IEnumerator ApplyBurn(float tickDamage)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            yield return new WaitForSeconds(0.5f);
+            if (currentHealth <= 0f) yield break;
+
+            currentHealth -= tickDamage;
+            Debug.Log($"{name} burned for {tickDamage} damage");
+            if (currentHealth <= 0f)
+            {
+                Die();
+                yield break;
+            }
+        }
     }
 }

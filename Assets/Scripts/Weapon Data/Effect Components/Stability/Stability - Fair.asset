@@ -21,5 +21,5 @@ MonoBehaviour:
   accuracyModifier: 1
   handlingModifier: 1
   reloadSpeedModifier: 1
-  magazineCapacityBonus: 1
+  magazineCapacityBonus: 0
   familyId: 

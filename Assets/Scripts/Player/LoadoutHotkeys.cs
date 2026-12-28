@@ -8,15 +8,18 @@ public class LoadoutHotkeys : MonoBehaviour
 
     void Update()
     {
+        if (inventory == null || equippedWeapon == null) return;
+
         for (int i = 0; i < 9; i++)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1 + i))
             {
-                CraftedWeapon build = inventory.GetBuild(i);
+                CraftedWeapon build = inventory.EquipSavedBuild(i);
                 if (build != null)
                 {
                     equippedWeapon.Equip(build);
-                    attack.weaponCheck(equippedWeapon);
+                    if (attack != null)
+                        attack.weaponCheck(equippedWeapon);
                 }
             }
         }
