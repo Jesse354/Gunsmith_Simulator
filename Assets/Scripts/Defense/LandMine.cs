@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class LandMine : MonoBehaviour
@@ -19,11 +20,12 @@ public class LandMine : MonoBehaviour
         if (Detonated) return;
         Detonated = true;
         Collider[] hits = Physics.OverlapSphere(transform.position, radius);
+        var damaged = new HashSet<EnemyHealth>();
         foreach (var hit in hits)
         {
             EnemyHealth enemy = hit.GetComponentInParent<EnemyHealth>();
-            if (enemy != null)
-                enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 10f, hitZone = Enums.HitZone.Unspecified });
+            if (enemy == null || !damaged.Add(enemy)) continue;
+            enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 10f, hitZone = Enums.HitZone.Unspecified });
         }
         Destroy(gameObject);
     }

@@ -36,6 +36,8 @@ public class GunsmithGameManager : MonoBehaviour
     public event System.Action<GamePhase> PhaseChanged;
 
     private bool wagesPaidToday;
+    private bool pendingRestoreApplied;
+    private int equippedRackSlot = -1;
 
     private void Awake()
     {
@@ -50,22 +52,33 @@ public class GunsmithGameManager : MonoBehaviour
         Cash = CampaignBalance.StartingCash;
         OwnedAmmoPresses = CampaignBalance.StartingPresses;
         Phase = GamePhase.Morning;
+        TryApplyPendingRestore();
     }
 
     private void Start()
     {
         BindPlayer();
-        if (PendingRestore != null)
+        if (pendingRestoreApplied)
         {
-            ApplySnapshot(PendingRestore);
-            PendingRestore = null;
-            PendingFullReset = false;
             BeginMorning(false);
         }
         else
         {
             StartNewRun();
         }
+
+        ShopSceneBootstrap bootstrap = FindFirstObjectByType<ShopSceneBootstrap>();
+        if (bootstrap != null)
+            bootstrap.RestoreCampaignScene();
+    }
+
+    public void TryApplyPendingRestore()
+    {
+        if (PendingRestore == null || pendingRestoreApplied) return;
+        ApplySnapshot(PendingRestore);
+        PendingRestore = null;
+        PendingFullReset = false;
+        pendingRestoreApplied = true;
     }
 
     public void BindPlayer()
@@ -129,7 +142,9 @@ public class GunsmithGameManager : MonoBehaviour
         if (!RunRules.RackLocksOnBackDoor(Phase)) return false;
         if (CountRackGuns() <= 0) return false;
         RackLocked = true;
-        EquipRackSlot(0);
+        int firstSlot = FirstOccupiedRackSlot();
+        if (firstSlot < 0) return false;
+        EquipRackSlot(firstSlot);
         SetPhase(GamePhase.NightDefense);
         Notify();
         return true;
@@ -473,6 +488,14 @@ public class GunsmithGameManager : MonoBehaviour
         return count;
     }
 
+    public int FirstOccupiedRackSlot()
+    {
+        return RunRules.FirstOccupiedRackSlot(
+            GunRack[0] != null,
+            GunRack[1] != null,
+            GunRack[2] != null);
+    }
+
     public void EquipRackSlot(int slot)
     {
         if (slot < 0 || slot >= GunRack.Length || GunRack[slot] == null) return;
@@ -480,8 +503,18 @@ public class GunsmithGameManager : MonoBehaviour
         EquippedWeapon equipped = PlayerTransform != null ? PlayerTransform.GetComponentInChildren<EquippedWeapon>() : null;
         Attack attack = PlayerTransform != null ? PlayerTransform.GetComponentInChildren<Attack>() : null;
         if (equipped == null) return;
+        SyncEquippedAmmoToRack(equipped);
         equipped.Equip(GunRack[slot].Clone());
+        equippedRackSlot = slot;
         if (attack != null) attack.weaponCheck(equipped);
+    }
+
+    private void SyncEquippedAmmoToRack(EquippedWeapon equipped)
+    {
+        if (equipped == null || equipped.CurrentWeapon == null) return;
+        if (equippedRackSlot < 0 || equippedRackSlot >= GunRack.Length) return;
+        if (GunRack[equippedRackSlot] == null) return;
+        GunRack[equippedRackSlot].currentAmmoInMag = RunRules.SyncMagazineAmmo(equipped.CurrentWeapon.currentAmmoInMag);
     }
 
     public void RegisterPersonalFirearm(CraftedWeapon weapon)

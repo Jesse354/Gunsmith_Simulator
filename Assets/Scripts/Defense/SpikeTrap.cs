@@ -1,17 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class SpikeTrap : MonoBehaviour
 {
     public float damage = 18f;
     public float tickSeconds = 0.6f;
-    private float nextTick;
+    private readonly Dictionary<EnemyHealth, float> nextTickByEnemy = new Dictionary<EnemyHealth, float>();
 
     private void OnTriggerStay(Collider other)
     {
-        if (Time.time < nextTick) return;
         EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
         if (enemy == null) return;
-        nextTick = Time.time + tickSeconds;
+
+        float nextTick;
+        if (nextTickByEnemy.TryGetValue(enemy, out nextTick) && !RunRules.SpikeEnemyCanTick(Time.time, nextTick))
+            return;
+
+        nextTickByEnemy[enemy] = Time.time + tickSeconds;
         enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 0f, hitZone = Enums.HitZone.Unspecified });
     }
 

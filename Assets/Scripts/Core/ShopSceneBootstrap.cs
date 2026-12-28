@@ -6,6 +6,7 @@ public class ShopSceneBootstrap : MonoBehaviour
     public PartCatalog catalog;
     public GameObject zombiePrefab;
     public GameObject tankZombiePrefab;
+    private bool campaignSceneRestored;
 
     private void Awake()
     {
@@ -15,7 +16,30 @@ public class ShopSceneBootstrap : MonoBehaviour
         EnsurePlayerRig();
         DisableConflictingHarness();
         BakeNav();
+    }
+
+    private void Start()
+    {
+        RestoreCampaignScene();
+    }
+
+    public void RestoreCampaignScene()
+    {
+        if (campaignSceneRestored) return;
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm != null)
+            gm.TryApplyPendingRestore();
+        if (gm != null && !RunRules.ShouldRestoreSceneAfterSnapshot(true))
+            return;
+        campaignSceneRestored = true;
+        int presses = gm != null ? RunRules.RestoredPressCount(CreatePressSnapshot(gm)) : 1;
+        EnsurePressCount(presses);
         RestorePlacedDefenses();
+    }
+
+    private static RunSnapshot CreatePressSnapshot(GunsmithGameManager gm)
+    {
+        return new RunSnapshot { ownedAmmoPresses = gm.OwnedAmmoPresses };
     }
 
     private void EnsureCore()
@@ -101,7 +125,7 @@ public class ShopSceneBootstrap : MonoBehaviour
         });
         EnsureStation("GunRack", new Vector3(204.2f, 1.1f, -2.6f), PrimitiveType.Cube, new Vector3(1.4f, 1.8f, 0.25f), go => go.AddComponent<GunRack>());
         EnsureStation("CustomerCounter", new Vector3(200f, 0.6f, 2.8f), PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 0.7f), go => go.AddComponent<CustomerCounter>());
-        EnsurePressCount(GunsmithGameManager.Instance != null ? Mathf.Max(1, GunsmithGameManager.Instance.OwnedAmmoPresses) : 1);
+        EnsurePressCount(1);
         ApplyPlaceholderMesh("Weapons_Bench_Temp", "WeaponsBench");
         ApplyPlaceholderMesh("ComputerTerminal", "OfficePC");
         ApplyPlaceholderMesh("ResearchStation", "ResearchStation");

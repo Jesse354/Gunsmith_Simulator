@@ -149,19 +149,18 @@ public class WeaponsBench : MonoBehaviour, IInteractable
             NameOf(WorkingWeapon.topAttachment),
             NameOf(WorkingWeapon.bottomAttachment),
             NameOf(WorkingWeapon.leftAttachment),
-            NameOf(WorkingWeapon.rightAttachment),
-            NameOf(WorkingWeapon.ammoType)
+            NameOf(WorkingWeapon.rightAttachment)
         };
-        foreach (var id in ids)
+        var needed = RunRules.TallyHardwareParts(ids, WorkingWeapon.hasAutoSear);
+        var stock = new System.Collections.Generic.Dictionary<string, int>();
+        foreach (var kv in needed)
         {
-            if (string.IsNullOrEmpty(id)) continue;
-            if (!gm.IsBlueprintUnlocked(id) || gm.GetPartCount(id) <= 0) return false;
+            if (!gm.IsBlueprintUnlocked(kv.Key)) return false;
+            stock[kv.Key] = gm.GetPartCount(kv.Key);
         }
-        foreach (var id in ids)
-        {
-            if (!string.IsNullOrEmpty(id))
-                gm.ConsumePart(id, 1);
-        }
+        if (!RunRules.CanConsumeHardwareParts(stock, needed)) return false;
+        foreach (var kv in needed)
+            gm.ConsumePart(kv.Key, kv.Value);
         return true;
     }
 
