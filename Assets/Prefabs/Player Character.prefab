@@ -227,6 +227,7 @@ GameObject:
   - component: {fileID: 522155296639568570}
   - component: {fileID: 649756337074866915}
   - component: {fileID: 7182936451029384756}
+  - component: {fileID: 7182936451029384999}
   m_Layer: 0
   m_Name: Player Character
   m_TagString: Player
@@ -536,3 +537,22 @@ MonoBehaviour:
   testTopB: {fileID: 0}
   testAutoSearB: {fileID: 11400000, guid: b5cfecf69af27a047b5edc40a87b9575, type: 2}
   testEC: {fileID: 0}
+
+--- !u!114 &7182936451029384999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6543074214543202365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d422758735b12445b25722caa955bbd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInteract
+  lookOrigin: {fileID: 7431689499235588908}
+  promptText: {fileID: 0}
+  fallbackPromptText: {fileID: 0}
+  playerHealth: {fileID: 522155296639568570}
+  interactRange: 3.5
+  interactKey: 101

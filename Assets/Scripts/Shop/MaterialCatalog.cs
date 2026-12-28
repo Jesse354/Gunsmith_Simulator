@@ -1,2 +1,20 @@
-// Removed 2026-12-21: this feature was reverted at Jesse's request.
-// This empty file is only here so the project keeps compiling. Safe to delete.
+using UnityEngine;
+
+public class MaterialCatalog : MonoBehaviour
+{
+    public static readonly ReloadingComponent[] Components =
+    {
+        ReloadingComponent.Brass,
+        ReloadingComponent.Powder,
+        ReloadingComponent.Primers,
+        ReloadingComponent.Bullets
+    };
+
+    public static readonly EnumsAmmoTypeForCost[] AmmoTypes =
+    {
+        EnumsAmmoTypeForCost.FMJ,
+        EnumsAmmoTypeForCost.HollowPoint,
+        EnumsAmmoTypeForCost.AP,
+        EnumsAmmoTypeForCost.Incendiary
+    };
+}

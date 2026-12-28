@@ -14,6 +14,7 @@ public class CameraMovement : MonoBehaviour
     public PlayerHealth playerHealth;
 
     public float kickSnapSpeed = 100f;
+    public bool uiBlocksLook;
 
     void Start()
     {
@@ -24,6 +25,7 @@ public class CameraMovement : MonoBehaviour
     void LateUpdate()
     {
         if (playerHealth != null && playerHealth.IsDead) return;
+        if (uiBlocksLook) return;
 
         lookHorizontal = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
         lookVertical = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;

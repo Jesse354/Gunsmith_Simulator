@@ -10,6 +10,17 @@ public class LoadoutHotkeys : MonoBehaviour
     {
         if (inventory == null || equippedWeapon == null) return;
 
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm != null && gm.Phase == GamePhase.NightDefense)
+        {
+            for (int i = 0; i < RunRules.GunRackSlots; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                    gm.EquipRackSlot(i);
+            }
+            return;
+        }
+
         for (int i = 0; i < 9; i++)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1 + i))
