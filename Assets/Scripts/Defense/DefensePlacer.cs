@@ -13,7 +13,15 @@ public class DefensePlacer : MonoBehaviour
 
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
-        if (!RunRules.CanPlaceDefenses(gm.Phase)) return;
+        if (!RunRules.CanPlaceDefenses(gm.Phase))
+        {
+            if (placing)
+            {
+                placing = false;
+                if (Input.GetMouseButton(0)) SuppressFireUntilMouseUp = true;
+            }
+            return;
+        }
         if (ShopHud.IsUiOpen) return;
 
         if (Input.GetKeyDown(KeyCode.Alpha5)) selected = DefenseKind.Barricade;
@@ -39,6 +47,13 @@ public class DefensePlacer : MonoBehaviour
         RaycastHit hit;
         if (!Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, 12f)) return;
         TryPlace(hit.point);
+    }
+
+    public void ClearPlacementMode()
+    {
+        if (placing && Input.GetMouseButton(0))
+            SuppressFireUntilMouseUp = true;
+        placing = false;
     }
 
     public bool TryPlace(Vector3 point)

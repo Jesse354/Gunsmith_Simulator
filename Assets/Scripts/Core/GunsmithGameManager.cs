@@ -137,6 +137,7 @@ public class GunsmithGameManager : MonoBehaviour
     {
         Phase = GamePhase.Morning;
         RackLocked = false;
+        // Reset HiredToday before PayEmployeeWages on purpose: hires are charged up front in TryHireEmployee(), so EmployeesOwedWages(HiredEmployees, HiredToday) only matters if wages ever move to end of day, and the ordering must be revisited then.
         HiredToday = 0;
         Time.timeScale = 1f;
         RestorePlayerForMorning();
@@ -172,9 +173,32 @@ public class GunsmithGameManager : MonoBehaviour
         int firstSlot = FirstOccupiedRackSlot();
         if (firstSlot < 0) return false;
         EquipRackSlot(firstSlot);
+        EnsurePlayerInYardForNight();
         SetPhase(GamePhase.NightDefense);
         Notify();
         return true;
+    }
+
+    public void EnsurePlayerInYardForNight()
+    {
+        BindPlayer();
+        if (PlayerTransform == null) return;
+
+        GameObject yardGo = GameObject.Find("YardSpawn");
+        GameObject insideGo = GameObject.Find("InsideSpawn");
+        Transform yard = yardGo != null ? yardGo.transform : null;
+        Transform inside = insideGo != null ? insideGo.transform : null;
+        bool inYard = false;
+        if (yard != null && inside != null)
+            inYard = RunRules.PlayerIsInYard(PlayerTransform.position.z, yard.position.z, inside.position.z);
+        else if (yard != null)
+            inYard = RunRules.IsYardSideOfBackDoor(PlayerTransform.position.z);
+
+        if (!RunRules.ShouldMovePlayerToYardOnNightStart(inYard) || yard == null) return;
+
+        PlayerTransform.position = yard.position + Vector3.up;
+        Rigidbody rb = PlayerTransform.GetComponent<Rigidbody>();
+        if (rb != null) rb.linearVelocity = Vector3.zero;
     }
 
     public void NotifyNightSurvived()

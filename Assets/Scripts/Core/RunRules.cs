@@ -88,7 +88,7 @@ public static class RunRules
 
     public static bool RackLocksOnStartNight(GamePhase phase)
     {
-        return phase == GamePhase.YardPrep || phase == GamePhase.AfterHours;
+        return phase == GamePhase.YardPrep;
     }
 
     public static bool BackDoorStartsNight()
@@ -115,6 +115,23 @@ public static class RunRules
     public static bool CanStartNight(GamePhase phase, int rackGuns)
     {
         return RackLocksOnStartNight(phase) && rackGuns > 0;
+    }
+
+    public static bool PlayerIsInYard(float playerZ, float yardZ, float insideZ)
+    {
+        float toYard = playerZ > yardZ ? playerZ - yardZ : yardZ - playerZ;
+        float toInside = playerZ > insideZ ? playerZ - insideZ : insideZ - playerZ;
+        return toYard <= toInside;
+    }
+
+    public static bool ShouldMovePlayerToYardOnNightStart(bool playerIsInYard)
+    {
+        return !playerIsInYard;
+    }
+
+    public static bool ShouldClearPlacementMode(GamePhase phase)
+    {
+        return !CanPlaceDefenses(phase);
     }
 
     public static bool WeaponFireBlockedByUi(bool isUiOpen)

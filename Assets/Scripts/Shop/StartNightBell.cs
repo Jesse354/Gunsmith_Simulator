@@ -25,6 +25,10 @@ public class StartNightBell : MonoBehaviour, IInteractable
             return;
         }
 
+        gm.EnsurePlayerInYardForNight();
+        DefensePlacer placer = FindFirstObjectByType<DefensePlacer>();
+        if (placer != null) placer.ClearPlacementMode();
+
         NightWaveSpawner spawner = FindFirstObjectByType<NightWaveSpawner>();
         if (spawner != null)
             spawner.BeginNight(gm.Day);

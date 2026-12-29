@@ -72,9 +72,10 @@ public static class DemoCoreFoundationTests
 
         AssertTrue(!RunRules.CanStartNight(GamePhase.YardPrep, 0), "Start Night requires at least one rack gun");
         AssertTrue(RunRules.CanStartNight(GamePhase.YardPrep, 1), "Start Night accepts a filled rack slot");
-        AssertTrue(RunRules.CanStartNight(GamePhase.AfterHours, 2), "Start Night can also fire from After Hours");
+        AssertTrue(!RunRules.CanStartNight(GamePhase.AfterHours, 2), "Start Night bell refuses during After Hours");
         AssertTrue(!RunRules.CanStartNight(GamePhase.DayShift, 3), "Start Night is unavailable during Day Shift");
         AssertTrue(RunRules.RackLocksOnStartNight(GamePhase.YardPrep), "Start Night locks the 3-slot loadout");
+        AssertTrue(!RunRules.RackLocksOnStartNight(GamePhase.AfterHours), "After Hours does not lock the rack");
         AssertEqual(1, RunRules.FirstOccupiedRackSlot(false, true, false), "Start Night equips the first occupied rack slot");
     }
 
@@ -178,6 +179,28 @@ public static class DemoCoreFoundationTests
         AssertTrue(RunRules.IsYardSideOfBackDoor(RunRules.StartNightBellWorldZ), "Start Night bell is on the yard side of the Back Door");
         AssertTrue(!RunRules.IsYardSideOfBackDoor(-3f), "shop-side positions are not treated as yard");
         AssertEqual(-6.4f, RunRules.StartNightBellWorldZ, 0.001f, "bell stays at the confirmed yard spawn");
+
+        AssertTrue(!RunRules.CanStartNight(GamePhase.AfterHours, 1), "bell refuses in AfterHours");
+        AssertTrue(RunRules.CanStartNight(GamePhase.YardPrep, 1), "bell works in YardPrep");
+
+        AssertTrue(RunRules.PlayerIsInYard(-5f, -5f, -3f), "YardSpawn counts as being in the yard");
+        AssertTrue(!RunRules.PlayerIsInYard(-3f, -5f, -3f), "InsideSpawn counts as being in the shop");
+        AssertTrue(RunRules.ShouldMovePlayerToYardOnNightStart(false), "night start moves a shop player into the yard");
+        AssertTrue(!RunRules.ShouldMovePlayerToYardOnNightStart(true), "night start leaves a yard player in place");
+
+        bool placing = true;
+        bool suppress = false;
+        AssertTrue(RunRules.WeaponFireBlockedByDefensePlacement(placing, suppress), "placement mode blocks fire");
+        GamePhase night = GamePhase.NightDefense;
+        if (RunRules.ShouldClearPlacementMode(night))
+        {
+            placing = false;
+            suppress = false;
+        }
+        AssertTrue(!placing, "starting the night clears placement mode");
+        AssertTrue(!RunRules.WeaponFireBlockedByDefensePlacement(placing, suppress), "the player can fire after night start clears placement");
+        AssertTrue(RunRules.ShouldClearPlacementMode(GamePhase.NightDefense), "night defense cannot keep placement mode on");
+        AssertTrue(!RunRules.ShouldClearPlacementMode(GamePhase.YardPrep), "Yard Prep can keep placement mode on");
     }
 
     private static void TestSourceAndProjectSettings()
@@ -218,12 +241,16 @@ public static class DemoCoreFoundationTests
 
         string placer = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/DefensePlacer.cs"));
         AssertTrue(placer.IndexOf("SuppressFireUntilMouseUp", StringComparison.Ordinal) >= 0, "exiting placement suppresses the leftover click");
+        AssertTrue(placer.IndexOf("ClearPlacementMode", StringComparison.Ordinal) >= 0, "placement mode can be cleared explicitly");
+        AssertTrue(placer.IndexOf("placing = false", StringComparison.Ordinal) >= 0, "leaving a placeable phase turns placement off");
         AssertTrue(attack.IndexOf("WeaponFireBlockedByDefensePlacement", StringComparison.Ordinal) >= 0, "Attack blocks fire while placing defenses");
 
         string gm = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/GunsmithGameManager.cs"));
         AssertTrue(gm.IndexOf("HiredToday", StringComparison.Ordinal) >= 0, "hires made today are tracked");
         AssertTrue(gm.IndexOf("EmployeesOwedWages", StringComparison.Ordinal) >= 0, "morning wages skip employees already paid on hire");
         AssertTrue(gm.IndexOf("Time.timeScale = 1f", StringComparison.Ordinal) >= 0, "scene load, restart, and rewind restore timeScale");
+        AssertTrue(gm.IndexOf("EnsurePlayerInYardForNight", StringComparison.Ordinal) >= 0, "night start moves the player into the yard");
+        AssertTrue(gm.IndexOf("Reset HiredToday before PayEmployeeWages on purpose", StringComparison.Ordinal) >= 0, "HiredToday reset order is documented");
 
         string snap = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/RunSnapshot.cs"));
         AssertTrue(snap.IndexOf("hiredToday", StringComparison.Ordinal) >= 0, "HiredToday is captured in the run snapshot");
@@ -234,6 +261,8 @@ public static class DemoCoreFoundationTests
 
         string bell = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Shop/StartNightBell.cs"));
         AssertTrue(bell.IndexOf("TryBeginNight", StringComparison.Ordinal) >= 0, "Start Night bell begins the wave");
+        AssertTrue(bell.IndexOf("EnsurePlayerInYardForNight", StringComparison.Ordinal) >= 0, "bell start moves the player to the yard");
+        AssertTrue(bell.IndexOf("ClearPlacementMode", StringComparison.Ordinal) >= 0, "bell start clears defense placement mode");
         AssertTrue(File.Exists(Path.Combine(root, "Assets/Scripts/Shop/StartNightBell.cs.meta")), "Start Night bell has a meta file");
 
         string pc = File.ReadAllText(Path.Combine(root, "Assets/Scripts/UI/ComputerTerminalUI.cs"));
