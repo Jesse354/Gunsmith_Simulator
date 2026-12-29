@@ -3,6 +3,7 @@ public enum GamePhase
     Morning,
     DayShift,
     AfterHours,
+    YardPrep,
     NightDefense,
     Victory,
     Defeat
@@ -30,6 +31,14 @@ public enum DefenseKind
     SpikeTrap,
     Mine,
     Turret
+}
+
+public enum ZombieKind
+{
+    Shambler,
+    Sprinter,
+    Bruiser,
+    Tank
 }
 
 public enum BenchSlot

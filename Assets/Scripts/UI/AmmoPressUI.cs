@@ -13,6 +13,11 @@ public class AmmoPressUI : MonoBehaviour
         Close();
     }
 
+    public bool IsOpen
+    {
+        get { return panel != null && panel.activeSelf; }
+    }
+
     public void Open(AmmoPressStation target)
     {
         press = target;

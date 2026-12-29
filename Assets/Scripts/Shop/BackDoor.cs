@@ -4,8 +4,6 @@ public class BackDoor : MonoBehaviour, IInteractable
 {
     public Transform insideSpawnPoint;
     public Transform yardSpawnPoint;
-    public float confirmWindow = 5f;
-    public float messageDuration = 2.5f;
 
     public string GetPrompt()
     {
@@ -13,36 +11,51 @@ public class BackDoor : MonoBehaviour, IInteractable
         if (gm == null) return "Back Door";
         if (gm.Phase == GamePhase.NightDefense)
             return "Night defense underway";
-        if (gm.Phase != GamePhase.AfterHours)
+        if (!RunRules.CanTravelThroughBackDoor(gm.Phase))
             return "Back Door locked until after-hours";
-        if (gm.CountRackGuns() <= 0)
-            return "Place at least one gun on the 3-slot rack";
-        return "Lock 3-gun loadout and start night [E]";
+        if (IsPlayerInYard(gm))
+            return "Return to the shop [E]";
+        return "Enter the yard for prep [E]";
     }
 
     public void Interact()
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
-        if (!gm.TryBeginNight())
+        if (!RunRules.CanTravelThroughBackDoor(gm.Phase))
         {
             ShopHud.ShowToast(GetPrompt());
             return;
         }
 
-        Transform yard = yardSpawnPoint != null ? yardSpawnPoint : FindSpawn("YardSpawn");
-        if (gm.PlayerTransform != null && yard != null)
+        bool goingToYard = !IsPlayerInYard(gm);
+        Transform destination = goingToYard
+            ? (yardSpawnPoint != null ? yardSpawnPoint : FindSpawn("YardSpawn"))
+            : (insideSpawnPoint != null ? insideSpawnPoint : FindSpawn("InsideSpawn"));
+
+        if (gm.PlayerTransform != null && destination != null)
         {
-            gm.PlayerTransform.position = yard.position + Vector3.up;
+            gm.PlayerTransform.position = destination.position + Vector3.up;
             Rigidbody rb = gm.PlayerTransform.GetComponent<Rigidbody>();
             if (rb != null) rb.linearVelocity = Vector3.zero;
         }
 
-        NightWaveSpawner spawner = FindFirstObjectByType<NightWaveSpawner>();
-        if (spawner != null)
-            spawner.BeginNight(gm.Day);
+        gm.TryEnterYardPrep();
+        ShopHud.ShowToast(goingToYard
+            ? "Yard prep: place defenses, load turrets, then ring the Start Night bell."
+            : "Back inside the shop. The yard stays open until you start the night.");
+    }
 
-        ShopHud.ShowToast("Night " + gm.Day + " — hold the yard.");
+    private bool IsPlayerInYard(GunsmithGameManager gm)
+    {
+        if (gm == null || gm.PlayerTransform == null) return false;
+        Transform yard = yardSpawnPoint != null ? yardSpawnPoint : FindSpawn("YardSpawn");
+        Transform inside = insideSpawnPoint != null ? insideSpawnPoint : FindSpawn("InsideSpawn");
+        if (yard == null) return gm.Phase == GamePhase.YardPrep;
+        if (inside == null) return Vector3.Distance(gm.PlayerTransform.position, yard.position) < 8f;
+        float toYard = Vector3.Distance(gm.PlayerTransform.position, yard.position);
+        float toInside = Vector3.Distance(gm.PlayerTransform.position, inside.position);
+        return toYard <= toInside;
     }
 
     private static Transform FindSpawn(string name)

@@ -83,6 +83,7 @@ public class GunsmithGameManager : MonoBehaviour
 
     public void BindPlayer()
     {
+        ShopSceneBootstrap.EnsurePlayerAndCameraTags();
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player == null) return;
         PlayerTransform = player.transform;
@@ -148,10 +149,18 @@ public class GunsmithGameManager : MonoBehaviour
         Notify();
     }
 
+    public bool TryEnterYardPrep()
+    {
+        if (Phase == GamePhase.YardPrep) return true;
+        if (Phase != GamePhase.AfterHours) return false;
+        SetPhase(GamePhase.YardPrep);
+        Notify();
+        return true;
+    }
+
     public bool TryBeginNight()
     {
-        if (!RunRules.RackLocksOnBackDoor(Phase)) return false;
-        if (CountRackGuns() <= 0) return false;
+        if (!RunRules.CanStartNight(Phase, CountRackGuns())) return false;
         RackLocked = true;
         int firstSlot = FirstOccupiedRackSlot();
         if (firstSlot < 0) return false;

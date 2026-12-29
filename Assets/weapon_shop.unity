@@ -1222,6 +1222,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player Character
       objectReference: {fileID: 0}
+    - target: {fileID: 6543074214543202365, guid: 1985c53f9e8cedb41876ca95fe970b10, type: 3}
+      propertyPath: m_TagString
+      value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 5954711976677703050, guid: 1985c53f9e8cedb41876ca95fe970b10, type: 3}
+      propertyPath: m_TagString
+      value: MainCamera
+      objectReference: {fileID: 0}
     - target: {fileID: 7955410616751181382, guid: 1985c53f9e8cedb41876ca95fe970b10, type: 3}
       propertyPath: m_LocalPosition.x
       value: 200

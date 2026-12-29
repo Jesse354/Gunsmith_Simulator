@@ -31,7 +31,7 @@ public class PlayerInteract : MonoBehaviour
             return;
         }
 
-        if (ShopHud.UiOpen)
+        if (ShopHud.IsUiOpen)
         {
             SetPrompt("");
             return;

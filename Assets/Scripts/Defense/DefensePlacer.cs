@@ -9,8 +9,8 @@ public class DefensePlacer : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
-        if (gm.Phase != GamePhase.AfterHours && gm.Phase != GamePhase.DayShift) return;
-        if (ShopHud.UiOpen) return;
+        if (!RunRules.CanPlaceDefenses(gm.Phase)) return;
+        if (ShopHud.IsUiOpen) return;
 
         if (Input.GetKeyDown(KeyCode.Alpha5)) selected = DefenseKind.Barricade;
         if (Input.GetKeyDown(KeyCode.Alpha6)) selected = DefenseKind.SpikeTrap;
@@ -22,6 +22,11 @@ public class DefensePlacer : MonoBehaviour
         if (!Input.GetMouseButtonDown(0)) return;
 
         Camera cam = Camera.main;
+        if (cam == null)
+        {
+            ShopSceneBootstrap.EnsurePlayerAndCameraTags();
+            cam = Camera.main;
+        }
         if (cam == null) return;
         RaycastHit hit;
         if (!Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, 12f)) return;

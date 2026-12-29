@@ -55,4 +55,14 @@ public static class CampaignBalance
     {
         get { return RunRules.ReloadingPackSize; }
     }
+
+    public static WaveSpawn[][] WavesForNight(int night)
+    {
+        return RunRules.WavesForNight(night);
+    }
+
+    public static int TotalNights
+    {
+        get { return RunRules.TotalNights; }
+    }
 }
