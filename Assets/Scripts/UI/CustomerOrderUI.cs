@@ -6,6 +6,7 @@ public class CustomerOrderUI : MonoBehaviour
     private GameObject panel;
     private Text body;
     private Button fulfill;
+    private Button decline;
     private Button help;
     private Button refuse;
 
@@ -36,6 +37,7 @@ public class CustomerOrderUI : MonoBehaviour
         {
             body.text = "No customer is waiting.";
             fulfill.gameObject.SetActive(false);
+            decline.gameObject.SetActive(false);
             help.gameObject.SetActive(false);
             refuse.gameObject.SetActive(false);
             return;
@@ -44,6 +46,7 @@ public class CustomerOrderUI : MonoBehaviour
         body.text = order.customerName + "\n" + order.dialogue +
                     (order.sketchy ? "" : "\nNeed: " + order.requestedPartId + "\nPayout: $" + order.payout);
         fulfill.gameObject.SetActive(!order.sketchy);
+        decline.gameObject.SetActive(!order.sketchy);
         help.gameObject.SetActive(order.sketchy);
         refuse.gameObject.SetActive(order.sketchy);
     }
@@ -52,7 +55,7 @@ public class CustomerOrderUI : MonoBehaviour
     {
         Canvas canvas = UiFactory.CreateCanvas("CustomerCanvas");
         canvas.transform.SetParent(transform, false);
-        panel = UiFactory.CreatePanel(canvas.transform, "OrderPanel", new Vector2(640f, 360f));
+        panel = UiFactory.CreatePanel(canvas.transform, "OrderPanel", new Vector2(680f, 380f));
         body = UiFactory.CreateText(panel.transform, "Body", "", 22, TextAnchor.UpperLeft);
         RectTransform brt = body.rectTransform;
         brt.anchorMin = new Vector2(0f, 1f);
@@ -64,6 +67,15 @@ public class CustomerOrderUI : MonoBehaviour
         fulfill = UiFactory.CreateButton(panel.transform, "Fulfill Order", new Vector2(200f, 40f));
         Place(fulfill, 20f);
         fulfill.onClick.AddListener(Fulfill);
+
+        decline = UiFactory.CreateButton(panel.transform, "Decline / Turn Away", new Vector2(220f, 40f));
+        Place(decline, 232f);
+        decline.onClick.AddListener(() =>
+        {
+            CustomerDirector director = FindFirstObjectByType<CustomerDirector>();
+            if (director != null) director.DeclineCurrentOrder();
+            Close();
+        });
 
         help = UiFactory.CreateButton(panel.transform, "Help Him", new Vector2(160f, 40f));
         Place(help, 20f);
@@ -117,7 +129,7 @@ public class CustomerOrderUI : MonoBehaviour
         }
         else
         {
-            ShopHud.ShowToast("Need the blueprint and a stock part.");
+            ShopHud.ShowToast("Need the blueprint and a stock part, or Decline / Turn Away.");
         }
     }
 }

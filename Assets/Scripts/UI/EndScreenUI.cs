@@ -6,7 +6,10 @@ public class EndScreenUI : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
-        if (gm.Phase == GamePhase.Victory && Input.GetKeyDown(KeyCode.Return))
-            gm.StartNewRun();
+        if ((gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat) && Input.GetKeyDown(KeyCode.Return))
+        {
+            if (ShopHud.Instance != null) ShopHud.Instance.HideEndScreen();
+            gm.RestartFromEndScreen();
+        }
     }
 }

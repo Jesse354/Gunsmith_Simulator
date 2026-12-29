@@ -11,7 +11,7 @@ public class LandMine : MonoBehaviour
     {
         if (Detonated) return;
         EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
-        if (enemy == null) return;
+        if (enemy == null || enemy.IsDead) return;
         Detonate();
     }
 
@@ -24,7 +24,7 @@ public class LandMine : MonoBehaviour
         foreach (var hit in hits)
         {
             EnemyHealth enemy = hit.GetComponentInParent<EnemyHealth>();
-            if (enemy == null || !damaged.Add(enemy)) continue;
+            if (enemy == null || enemy.IsDead || !damaged.Add(enemy)) continue;
             enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 10f, hitZone = Enums.HitZone.Unspecified });
         }
         Destroy(gameObject);

@@ -10,7 +10,7 @@ public class SpikeTrap : MonoBehaviour
     private void OnTriggerStay(Collider other)
     {
         EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
-        if (enemy == null) return;
+        if (enemy == null || enemy.IsDead) return;
 
         float nextTick;
         if (nextTickByEnemy.TryGetValue(enemy, out nextTick) && !RunRules.SpikeEnemyCanTick(Time.time, nextTick))

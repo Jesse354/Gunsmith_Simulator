@@ -82,6 +82,13 @@ public class CustomerDirector : MonoBehaviour
         return CompleteCurrentOrder();
     }
 
+    public bool DeclineCurrentOrder()
+    {
+        if (CurrentOrder == null || !RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy)) return false;
+        ShopHud.ShowToast("Turned the customer away. No payout.");
+        return CompleteCurrentOrder();
+    }
+
     private void SpawnNext()
     {
         EnsurePoints();
@@ -106,7 +113,6 @@ public class CustomerDirector : MonoBehaviour
         int typeRoll = (day + index) % 3;
         order.orderType = typeRoll == 0 ? CustomerOrderType.Repair : typeRoll == 1 ? CustomerOrderType.SwapParts : CustomerOrderType.BuyParts;
         order.customerName = "Customer " + (index + 1);
-        order.payout = CampaignBalance.CustomerPayout(order.orderType, day);
 
         List<string> pool = CollectPartIds(lib);
         if (pool.Count == 0)
@@ -119,6 +125,8 @@ public class CustomerDirector : MonoBehaviour
             order.requestedPartId = pool[(day * 7 + index * 3) % pool.Count];
             order.offeredPartId = pool[(day * 5 + index * 11) % pool.Count];
         }
+
+        order.payout = CampaignBalance.CustomerPayout(order.orderType, order.requestedPartId, day);
 
         if (order.orderType == CustomerOrderType.Repair)
             order.dialogue = "Need a " + order.requestedPartId + " fitted. Mine's busted.";

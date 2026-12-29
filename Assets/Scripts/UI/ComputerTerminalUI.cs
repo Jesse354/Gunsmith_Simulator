@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,6 +8,8 @@ public class ComputerTerminalUI : MonoBehaviour
     private Text body;
     private ComputerTerminal terminal;
     private string selectedCaliber = "Ammo_9mm";
+    private Transform listRoot;
+    private RectTransform listContent;
 
     private void Awake()
     {
@@ -43,30 +46,32 @@ public class ComputerTerminalUI : MonoBehaviour
                     gm.GetOwnedDefense(DefenseKind.SpikeTrap) + "/" +
                     gm.GetOwnedDefense(DefenseKind.Mine) + "/" +
                     gm.GetOwnedDefense(DefenseKind.Turret);
+        RebuildShopList();
     }
 
     private void Build()
     {
         Canvas canvas = UiFactory.CreateCanvas("ComputerCanvas");
         canvas.transform.SetParent(transform, false);
-        panel = UiFactory.CreatePanel(canvas.transform, "PcPanel", new Vector2(860f, 620f));
+        panel = UiFactory.CreatePanel(canvas.transform, "PcPanel", new Vector2(920f, 700f));
         body = UiFactory.CreateText(panel.transform, "Body", "", 20, TextAnchor.UpperLeft);
         RectTransform brt = body.rectTransform;
         brt.anchorMin = new Vector2(0f, 1f);
         brt.anchorMax = new Vector2(1f, 1f);
         brt.pivot = new Vector2(0.5f, 1f);
         brt.anchoredPosition = new Vector2(0f, -16f);
-        brt.sizeDelta = new Vector2(-32f, 140f);
+        brt.sizeDelta = new Vector2(-32f, 120f);
 
-        float y = -170f;
-        AddButton("Buy Standard Grip stock", y, () => BuyPart("Standard Grip")); y -= 42f;
-        AddButton("Buy 9mm Receiver stock", y, () => BuyPart("9mm_Receiver")); y -= 42f;
-        AddButton("Buy Short Barrel stock", y, () => BuyPart("R_Short_OneInNine_Fair")); y -= 42f;
-        AddButton("Buy Hollow Point blueprint", y, () => BuyBlueprint("Hollow Point")); y -= 42f;
-        AddButton("Buy Brass / Powder / Primers / Bullets", y, BuyReloadingPacks); y -= 42f;
-        AddButton("Buy Ammo Press", y, () => { if (terminal != null) terminal.BuyPress(); Refresh(); }); y -= 42f;
-        AddButton("Hire Employee (1 per press)", y, () => { if (terminal != null) terminal.HireEmployee(); Refresh(); }); y -= 42f;
-        AddButton("Buy Barricade / Spikes / Mine / Turret", y, BuyDefenses); y -= 42f;
+        listRoot = UiFactory.CreateScrollContent(panel.transform, "ShopList", new Vector2(16f, 72f), new Vector2(-16f, -148f));
+        listContent = listRoot.GetComponent<RectTransform>();
+
+        Button press = UiFactory.CreateButton(panel.transform, "Buy Ammo Press", new Vector2(200f, 40f));
+        PlaceFooter(press, 16f);
+        press.onClick.AddListener(() => { if (terminal != null) terminal.BuyPress(); Refresh(); });
+
+        Button hire = UiFactory.CreateButton(panel.transform, "Hire Employee", new Vector2(200f, 40f));
+        PlaceFooter(hire, 228f);
+        hire.onClick.AddListener(() => { if (terminal != null) terminal.HireEmployee(); Refresh(); });
 
         Button close = UiFactory.CreateButton(panel.transform, "Close", new Vector2(140f, 40f));
         RectTransform crt = close.GetComponent<RectTransform>();
@@ -77,15 +82,99 @@ public class ComputerTerminalUI : MonoBehaviour
         close.onClick.AddListener(Close);
     }
 
-    private void AddButton(string label, float y, UnityEngine.Events.UnityAction action)
+    private void RebuildShopList()
     {
-        Button b = UiFactory.CreateButton(panel.transform, label, new Vector2(520f, 36f));
-        RectTransform rt = b.GetComponent<RectTransform>();
+        if (listRoot == null) return;
+        UiFactory.ClearChildren(listRoot);
+
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        RuntimePartLibrary lib = RuntimePartLibrary.Instance;
+        int index = 0;
+
+        AddShopButton("Cycle caliber (" + selectedCaliber + ")", index++, CycleCaliber);
+        AddShopButton("Buy Brass pack $" + CampaignBalance.ReloadingPackPrice(ReloadingComponent.Brass) +
+                      "  x" + CampaignBalance.ReloadingPackSize, index++, () => BuyReloading(ReloadingComponent.Brass));
+        AddShopButton("Buy Powder pack $" + CampaignBalance.ReloadingPackPrice(ReloadingComponent.Powder) +
+                      "  x" + CampaignBalance.ReloadingPackSize, index++, () => BuyReloading(ReloadingComponent.Powder));
+        AddShopButton("Buy Primers pack $" + CampaignBalance.ReloadingPackPrice(ReloadingComponent.Primers) +
+                      "  x" + CampaignBalance.ReloadingPackSize, index++, () => BuyReloading(ReloadingComponent.Primers));
+        AddShopButton("Buy Bullets pack $" + CampaignBalance.ReloadingPackPrice(ReloadingComponent.Bullets) +
+                      "  x" + CampaignBalance.ReloadingPackSize, index++, () => BuyReloading(ReloadingComponent.Bullets));
+
+        AddShopButton("Buy Barricade $" + CampaignBalance.DefensePrice(DefenseKind.Barricade), index++, () => BuyDefense(DefenseKind.Barricade));
+        AddShopButton("Buy Spike Trap $" + CampaignBalance.DefensePrice(DefenseKind.SpikeTrap), index++, () => BuyDefense(DefenseKind.SpikeTrap));
+        AddShopButton("Buy Mine $" + CampaignBalance.DefensePrice(DefenseKind.Mine), index++, () => BuyDefense(DefenseKind.Mine));
+        AddShopButton("Buy Turret $" + CampaignBalance.DefensePrice(DefenseKind.Turret), index++, () => BuyDefense(DefenseKind.Turret));
+
+        foreach (string id in CollectCatalogIds(lib))
+        {
+            string captured = id;
+            int stockPrice = CampaignBalance.PartBuyPrice(captured);
+            AddShopButton("Buy " + captured + " stock $" + stockPrice, index++, () => BuyPart(captured));
+            if (gm != null && !gm.IsBlueprintUnlocked(captured))
+            {
+                int bpPrice = CampaignBalance.BlueprintPrice(captured);
+                AddShopButton("Buy " + captured + " blueprint $" + bpPrice, index++, () => BuyBlueprint(captured));
+            }
+        }
+
+        if (listContent != null)
+            listContent.sizeDelta = new Vector2(0f, 16f + index * 40f);
+    }
+
+    private void AddShopButton(string label, int index, UnityEngine.Events.UnityAction action)
+    {
+        Button button = UiFactory.CreateButton(listRoot, label, new Vector2(820f, 36f));
+        button.onClick.AddListener(action);
+        RectTransform rt = button.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(24f, y);
-        b.onClick.AddListener(action);
+        rt.anchoredPosition = new Vector2(8f, -8f - index * 40f);
+    }
+
+    private static List<string> CollectCatalogIds(RuntimePartLibrary lib)
+    {
+        var ids = new List<string>();
+        var seen = new HashSet<string>();
+        if (lib == null) return ids;
+        foreach (var receiver in lib.AllReceivers)
+            AddId(ids, seen, receiver != null ? receiver.name : null);
+        foreach (var barrel in lib.AllBarrels)
+            AddId(ids, seen, barrel != null ? barrel.name : null);
+        foreach (var part in lib.AllParts)
+            AddId(ids, seen, part != null ? part.name : null);
+        ids.Sort();
+        return ids;
+    }
+
+    private static void AddId(List<string> ids, HashSet<string> seen, string id)
+    {
+        if (string.IsNullOrEmpty(id) || !seen.Add(id)) return;
+        ids.Add(id);
+    }
+
+    private void CycleCaliber()
+    {
+        RuntimePartLibrary lib = RuntimePartLibrary.Instance;
+        if (lib == null) return;
+        var ids = new List<string>();
+        foreach (var caliber in lib.AllCalibers)
+            if (caliber != null) ids.Add(RuntimePartLibrary.IdOf(caliber));
+        if (ids.Count == 0) return;
+        ids.Sort();
+        int current = ids.IndexOf(selectedCaliber);
+        selectedCaliber = ids[(current + 1 + ids.Count) % ids.Count];
+        Refresh();
+    }
+
+    private static void PlaceFooter(Button button, float x)
+    {
+        RectTransform rt = button.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(x, 16f);
     }
 
     private void BuyPart(string id)
@@ -100,23 +189,15 @@ public class ComputerTerminalUI : MonoBehaviour
         Refresh();
     }
 
-    private void BuyReloadingPacks()
+    private void BuyReloading(ReloadingComponent component)
     {
-        if (terminal == null) return;
-        terminal.BuyReloading(selectedCaliber, ReloadingComponent.Brass);
-        terminal.BuyReloading(selectedCaliber, ReloadingComponent.Powder);
-        terminal.BuyReloading(selectedCaliber, ReloadingComponent.Primers);
-        terminal.BuyReloading(selectedCaliber, ReloadingComponent.Bullets);
+        if (terminal != null) terminal.BuyReloading(selectedCaliber, component);
         Refresh();
     }
 
-    private void BuyDefenses()
+    private void BuyDefense(DefenseKind kind)
     {
-        if (terminal == null) return;
-        terminal.BuyDefense(DefenseKind.Barricade);
-        terminal.BuyDefense(DefenseKind.SpikeTrap);
-        terminal.BuyDefense(DefenseKind.Mine);
-        terminal.BuyDefense(DefenseKind.Turret);
+        if (terminal != null) terminal.BuyDefense(kind);
         Refresh();
     }
 }

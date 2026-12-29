@@ -30,8 +30,7 @@ public class ResearchStationUI : MonoBehaviour
 
     private void Refresh()
     {
-        for (int i = listRoot.childCount - 1; i >= 0; i--)
-            Destroy(listRoot.GetChild(i).gameObject);
+        UiFactory.ClearChildren(listRoot);
 
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;

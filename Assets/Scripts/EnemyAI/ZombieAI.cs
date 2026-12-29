@@ -16,13 +16,14 @@ public class ZombieAI : MonoBehaviour
 
     [Header("Combat")]
     [SerializeField] private float attackRange = 1.6f;
-    [SerializeField] private float attackDamage = 100f;
+    [SerializeField] private float attackDamage = 15f;
     [SerializeField] private float attackCooldown = 1.2f;
     [SerializeField] private float detectionRange = 120f;
     [SerializeField] private float repathInterval = 0.2f;
 
     private UnityEngine.AI.NavMeshAgent agent;
     private PlayerHealth targetHealth;
+    private Barricade blockingBarricade;
     private float currentSpeed;
     private float lastRepathTime = -999f;
     private float lastAttackTime = -999f;
@@ -49,6 +50,13 @@ public class ZombieAI : MonoBehaviour
         }
 
         CacheTargetHealth();
+        int night = GunsmithGameManager.Instance != null ? GunsmithGameManager.Instance.Day : 1;
+        ApplyNightTuning(night);
+    }
+
+    public void ApplyNightTuning(int night)
+    {
+        attackDamage = RunRules.ZombieAttackDamage(night);
     }
 
     // Update is called once per frame
@@ -61,6 +69,13 @@ public class ZombieAI : MonoBehaviour
         {
             if (agent.hasPath) agent.ResetPath();
             agent.isStopped = true;
+            return;
+        }
+
+        blockingBarricade = FindBlockingBarricade();
+        if (blockingBarricade != null)
+        {
+            EnterAttackState();
             return;
         }
 
@@ -109,6 +124,17 @@ public class ZombieAI : MonoBehaviour
 
     private void PerformAttack()
     {
+        if (blockingBarricade != null)
+        {
+            blockingBarricade.TakeDamage(new DamageInfo
+            {
+                damage = attackDamage,
+                armorPen = 0f,
+                hitZone = Enums.HitZone.Unspecified
+            });
+            return;
+        }
+
         if (targetHealth != null && targetHealth.IsDead) return;
         if (!HasLineOfSightToTarget()) return;
 
@@ -121,6 +147,44 @@ public class ZombieAI : MonoBehaviour
             armorPen = 0f,
             hitZone = Enums.HitZone.Unspecified
         });
+    }
+
+    private Barricade FindBlockingBarricade()
+    {
+        Barricade[] barricades = FindObjectsByType<Barricade>(FindObjectsSortMode.None);
+        Barricade best = null;
+        float bestDist = attackRange + 0.35f;
+        foreach (var barricade in barricades)
+        {
+            if (barricade == null) continue;
+            float dist = Vector3.Distance(transform.position, barricade.transform.position);
+            if (dist > bestDist) continue;
+            if (!IsBarricadeBlocking(barricade, dist)) continue;
+            bestDist = dist;
+            best = barricade;
+        }
+        return best;
+    }
+
+    private bool IsBarricadeBlocking(Barricade barricade, float dist)
+    {
+        if (barricade == null) return false;
+        if (dist <= attackRange) return true;
+        if (target == null) return false;
+
+        Vector3 origin = transform.position + Vector3.up * 1.0f;
+        Vector3 dest = target.position + Vector3.up * 1.0f;
+        Vector3 delta = dest - origin;
+        float distance = delta.magnitude;
+        if (distance <= 0.01f) return false;
+
+        RaycastHit[] hits = Physics.RaycastAll(origin, delta.normalized, distance, ~0, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
+        {
+            Barricade hitBarricade = hit.collider != null ? hit.collider.GetComponentInParent<Barricade>() : null;
+            if (hitBarricade == barricade) return true;
+        }
+        return false;
     }
 
     private void CacheTargetHealth()
@@ -159,7 +223,8 @@ public class ZombieAI : MonoBehaviour
 
     private void FaceTarget()
     {
-        Vector3 dir = target.position - transform.position;
+        Vector3 lookAt = blockingBarricade != null ? blockingBarricade.transform.position : target.position;
+        Vector3 dir = lookAt - transform.position;
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.0001f) return;
 

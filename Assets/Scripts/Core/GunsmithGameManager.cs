@@ -95,6 +95,14 @@ public class GunsmithGameManager : MonoBehaviour
         }
     }
 
+    public void RestartFromEndScreen()
+    {
+        PendingRestore = null;
+        PendingFullReset = true;
+        PlaythroughSketchyAppeared = false;
+        ReloadShopScene();
+    }
+
     public void StartNewRun()
     {
         Day = 1;
@@ -113,7 +121,10 @@ public class GunsmithGameManager : MonoBehaviour
         for (int i = 0; i < GunRack.Length; i++) GunRack[i] = null;
         Stone = new StoneState { sketchyAppearedThisPlaythrough = PlaythroughSketchyAppeared };
         SeedStartingStock();
+        ClearNightActors();
         BeginMorning(true);
+        if (ShopHud.Instance != null)
+            ShopHud.Instance.HideEndScreen();
     }
 
     public void BeginMorning(bool captureSnapshot)
@@ -188,7 +199,7 @@ public class GunsmithGameManager : MonoBehaviour
         PendingFullReset = true;
         PendingRestore = null;
         SetPhase(GamePhase.Defeat);
-        ReloadShopScene();
+        Notify();
     }
 
     public RunSnapshot CaptureSnapshot()
@@ -418,6 +429,12 @@ public class GunsmithGameManager : MonoBehaviour
     public bool TryHireEmployee()
     {
         if (HiredEmployees >= OwnedAmmoPresses) return false;
+        int wage = RunRules.EmployeeWagePerDay;
+        if (!TrySpend(wage))
+        {
+            ShopHud.ShowToast("Need $" + wage + " to cover the first day's wage.");
+            return false;
+        }
         HiredEmployees += 1;
         Notify();
         return true;
@@ -545,16 +562,31 @@ public class GunsmithGameManager : MonoBehaviour
     {
         if (wagesPaidToday) return;
         wagesPaidToday = true;
-        int wages = HiredEmployees * RunRules.EmployeeWagePerDay;
-        if (wages <= 0) return;
-        if (Cash >= wages)
+        int wage = RunRules.EmployeeWagePerDay;
+        int affordable = RunRules.AffordableEmployees(Cash, HiredEmployees, wage);
+        if (HiredEmployees <= 0) return;
+        if (affordable < HiredEmployees)
         {
-            Cash -= wages;
+            int released = HiredEmployees - affordable;
+            HiredEmployees = affordable;
+            Cash -= RunRules.WageBill(HiredEmployees, wage);
+            ShopHud.ShowToast("Paid $" + RunRules.WageBill(HiredEmployees, wage) + " in wages and let " + released + " employee(s) go.");
+            Notify();
+            return;
         }
-        else
+
+        Cash -= RunRules.WageBill(HiredEmployees, wage);
+    }
+
+    public void ClearNightActors()
+    {
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        foreach (var enemy in enemies)
         {
-            HiredEmployees = 0;
+            if (enemy != null) Destroy(enemy.gameObject);
         }
+        NightWaveSpawner spawner = FindFirstObjectByType<NightWaveSpawner>();
+        if (spawner != null) spawner.StopNight();
     }
 
     private void RestorePlayerForMorning()

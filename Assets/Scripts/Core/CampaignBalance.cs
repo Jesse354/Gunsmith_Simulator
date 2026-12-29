@@ -16,27 +16,17 @@ public static class CampaignBalance
 
     public static int PartBuyPrice(string partId)
     {
-        if (string.IsNullOrEmpty(partId)) return 40;
-        int hash = Mathf.Abs(partId.GetHashCode());
-        return 25 + (hash % 60);
+        return RunRules.PartBuyPrice(partId);
     }
 
     public static int BlueprintPrice(string partId)
     {
-        return PartBuyPrice(partId) * 3;
+        return RunRules.BlueprintPrice(partId);
     }
 
-    public static int CustomerPayout(CustomerOrderType orderType, int day)
+    public static int CustomerPayout(CustomerOrderType orderType, string requestedPartId, int day)
     {
-        int basePay;
-        switch (orderType)
-        {
-            case CustomerOrderType.Repair: basePay = 55; break;
-            case CustomerOrderType.SwapParts: basePay = 45; break;
-            case CustomerOrderType.BuyParts: basePay = 35; break;
-            default: basePay = 0; break;
-        }
-        return basePay + day * 3;
+        return RunRules.CustomerPayout(orderType, requestedPartId, day);
     }
 
     public static int DefensePrice(DefenseKind kind)
@@ -58,15 +48,11 @@ public static class CampaignBalance
 
     public static int ReloadingPackPrice(ReloadingComponent component)
     {
-        switch (component)
-        {
-            case ReloadingComponent.Brass: return 12;
-            case ReloadingComponent.Powder: return 10;
-            case ReloadingComponent.Primers: return 10;
-            case ReloadingComponent.Bullets: return 14;
-            default: return 12;
-        }
+        return RunRules.ReloadingPackPrice(component);
     }
 
-    public static int ReloadingPackSize = 20;
+    public static int ReloadingPackSize
+    {
+        get { return RunRules.ReloadingPackSize; }
+    }
 }

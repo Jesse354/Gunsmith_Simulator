@@ -132,6 +132,10 @@ public class ShopSceneBootstrap : MonoBehaviour
         ApplyPlaceholderMesh("BackDoor", "BackDoor");
         ApplyPlaceholderMesh("AmmoPress_1", "AmmoPress");
         ApplyPlaceholderMesh("GunRack", "GunRack");
+        ApplyPlaceholderMesh("CustomerCounter", "CustomerCounter");
+        int ownedPresses = GunsmithGameManager.Instance != null ? GunsmithGameManager.Instance.OwnedAmmoPresses : 1;
+        for (int i = 2; i <= ownedPresses; i++)
+            ApplyPlaceholderMesh("AmmoPress_" + i, "AmmoPress");
     }
 
     public static void EnsurePressCount(int count)
@@ -146,6 +150,7 @@ public class ShopSceneBootstrap : MonoBehaviour
                 AmmoPressStation press = go.AddComponent<AmmoPressStation>();
                 press.pressIndex = index;
             });
+            ApplyPlaceholderMesh(name, "AmmoPress");
         }
     }
 
@@ -296,13 +301,35 @@ public class ShopSceneBootstrap : MonoBehaviour
         setup(go);
     }
 
+    public static Mesh LoadPlaceholderMesh(string meshName)
+    {
+        string path = RunRules.PlaceholderResourcePath(meshName);
+        GameObject model = Resources.Load<GameObject>(path);
+        if (model != null)
+        {
+            MeshFilter filter = model.GetComponentInChildren<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null)
+                return filter.sharedMesh;
+        }
+
+        Mesh[] meshes = Resources.LoadAll<Mesh>(path);
+        if (meshes != null)
+        {
+            for (int i = 0; i < meshes.Length; i++)
+                if (meshes[i] != null) return meshes[i];
+        }
+
+        return Resources.Load<Mesh>(path);
+    }
+
     private static void ApplyPlaceholderMesh(string objectName, string meshName)
     {
         GameObject go = GameObject.Find(objectName);
         if (go == null) return;
-        Mesh mesh = Resources.Load<Mesh>("Gunsmith/Placeholders/" + meshName);
+        Mesh mesh = LoadPlaceholderMesh(meshName);
         if (mesh == null) return;
         MeshFilter filter = go.GetComponent<MeshFilter>();
         if (filter != null) filter.sharedMesh = mesh;
+        go.transform.localScale = Vector3.one;
     }
 }

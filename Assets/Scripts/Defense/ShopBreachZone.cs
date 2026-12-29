@@ -7,7 +7,7 @@ public class ShopBreachZone : MonoBehaviour
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || gm.Phase != GamePhase.NightDefense) return;
         EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
-        if (enemy != null)
+        if (enemy != null && !enemy.IsDead)
             gm.FailNight("shop breach");
     }
 }

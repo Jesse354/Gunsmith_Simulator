@@ -95,7 +95,7 @@ public class AmmoFedTurret : MonoBehaviour, IInteractable
         Vector3 origin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 0.8f;
         foreach (var enemy in enemies)
         {
-            if (enemy == null) continue;
+            if (enemy == null || enemy.IsDead) continue;
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
             if (dist >= bestDist) continue;
             if (!HasLineOfSight(origin, enemy)) continue;

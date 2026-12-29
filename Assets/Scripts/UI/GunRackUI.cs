@@ -5,6 +5,7 @@ public class GunRackUI : MonoBehaviour
 {
     private GameObject panel;
     private Text body;
+    private int selectedFirearmIndex;
 
     private void Awake()
     {
@@ -29,12 +30,18 @@ public class GunRackUI : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || body == null) return;
+        ClampSelection(gm);
         string text = gm.RackLocked ? "Rack locked.\n" : "Assign up to 3 personal guns.\n";
         for (int i = 0; i < gm.GunRack.Length; i++)
             text += "Slot " + (i + 1) + ": " + (gm.GunRack[i] != null ? gm.GunRack[i].weaponName : "(empty)") + "\n";
-        text += "\nPersonal firearms:\n";
-        foreach (var weapon in gm.PersonalFirearms)
-            text += "- " + weapon.weaponName + "\n";
+        text += "\nSelected firearm: " + SelectedName(gm) + "\n";
+        text += "Personal firearms:\n";
+        for (int i = 0; i < gm.PersonalFirearms.Count; i++)
+        {
+            CraftedWeapon weapon = gm.PersonalFirearms[i];
+            if (weapon == null) continue;
+            text += (i == selectedFirearmIndex ? "> " : "- ") + weapon.weaponName + "\n";
+        }
         body.text = text;
     }
 
@@ -42,19 +49,27 @@ public class GunRackUI : MonoBehaviour
     {
         Canvas canvas = UiFactory.CreateCanvas("GunRackCanvas");
         canvas.transform.SetParent(transform, false);
-        panel = UiFactory.CreatePanel(canvas.transform, "RackPanel", new Vector2(640f, 480f));
+        panel = UiFactory.CreatePanel(canvas.transform, "RackPanel", new Vector2(640f, 520f));
         body = UiFactory.CreateText(panel.transform, "Body", "", 20, TextAnchor.UpperLeft);
         RectTransform brt = body.rectTransform;
         brt.anchorMin = new Vector2(0f, 1f);
         brt.anchorMax = new Vector2(1f, 1f);
         brt.pivot = new Vector2(0.5f, 1f);
         brt.anchoredPosition = new Vector2(0f, -16f);
-        brt.sizeDelta = new Vector2(-32f, 260f);
+        brt.sizeDelta = new Vector2(-32f, 280f);
+
+        Button cycle = UiFactory.CreateButton(panel.transform, "Cycle selected gun", new Vector2(280f, 36f));
+        RectTransform cycleRt = cycle.GetComponent<RectTransform>();
+        cycleRt.anchorMin = new Vector2(0f, 0f);
+        cycleRt.anchorMax = new Vector2(0f, 0f);
+        cycleRt.pivot = new Vector2(0f, 0f);
+        cycleRt.anchoredPosition = new Vector2(20f, 188f);
+        cycle.onClick.AddListener(CycleSelection);
 
         for (int i = 0; i < 3; i++)
         {
             int slot = i;
-            Button b = UiFactory.CreateButton(panel.transform, "Put first gun in slot " + (i + 1), new Vector2(280f, 36f));
+            Button b = UiFactory.CreateButton(panel.transform, "Assign selected gun to slot " + (i + 1), new Vector2(320f, 36f));
             RectTransform rt = b.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(0f, 0f);
@@ -72,11 +87,38 @@ public class GunRackUI : MonoBehaviour
         close.onClick.AddListener(Close);
     }
 
+    private void CycleSelection()
+    {
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm == null || gm.PersonalFirearms.Count == 0) return;
+        selectedFirearmIndex = (selectedFirearmIndex + 1) % gm.PersonalFirearms.Count;
+        Refresh();
+    }
+
     private void Assign(int slot)
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || gm.PersonalFirearms.Count == 0) return;
-        gm.AssignRackSlot(slot, gm.PersonalFirearms[Mathf.Min(slot, gm.PersonalFirearms.Count - 1)]);
+        ClampSelection(gm);
+        gm.AssignRackSlot(slot, gm.PersonalFirearms[selectedFirearmIndex]);
         Refresh();
+    }
+
+    private void ClampSelection(GunsmithGameManager gm)
+    {
+        if (gm.PersonalFirearms.Count == 0)
+        {
+            selectedFirearmIndex = 0;
+            return;
+        }
+        if (selectedFirearmIndex < 0 || selectedFirearmIndex >= gm.PersonalFirearms.Count)
+            selectedFirearmIndex = 0;
+    }
+
+    private string SelectedName(GunsmithGameManager gm)
+    {
+        if (gm.PersonalFirearms.Count == 0) return "(none)";
+        CraftedWeapon weapon = gm.PersonalFirearms[selectedFirearmIndex];
+        return weapon != null ? weapon.weaponName : "(none)";
     }
 }
