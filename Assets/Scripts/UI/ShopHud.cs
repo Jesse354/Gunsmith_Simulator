@@ -26,6 +26,7 @@ public class ShopHud : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        RestoreRunningTimeScale();
         EnsureEventSystem();
         BuildHud();
     }
@@ -43,7 +44,7 @@ public class ShopHud : MonoBehaviour
                 defense = "\nDefense G: " + (placer.placing ? "ON" : "OFF") +
                           "  Active " + placer.selected + "  [5-8]";
             }
-            statusText.text = "Day " + gm.Day + "/" + RunRules.TotalNights + "  $" + gm.Cash + "  " + gm.Phase + stone +
+            statusText.text = "Day " + gm.Day + "/" + RunRules.TotalNights + "  $" + gm.Cash + "  " + RunRules.DisplayPhaseName(gm.Phase) + stone +
                               "\nPresses " + gm.OwnedAmmoPresses + "  Employees " + gm.HiredEmployees +
                               "  Rack " + gm.CountRackGuns() + "/3" + defense;
         }
@@ -55,7 +56,7 @@ public class ShopHud : MonoBehaviour
             if (held) stoneText.text = RunRules.StoneItemName + "\n" + RunRules.StoneTooltip;
         }
 
-        if (toastText != null && Time.time > toastUntil)
+        if (toastText != null && Time.unscaledTime > toastUntil)
             toastText.text = "";
 
         if (gm != null && (gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat))
@@ -102,7 +103,7 @@ public class ShopHud : MonoBehaviour
     {
         if (Instance == null || Instance.toastText == null) return;
         Instance.toastText.text = message;
-        Instance.toastUntil = Time.time + 3f;
+        Instance.toastUntil = Time.unscaledTime + 3f;
     }
 
     public void SetPrompt(string text)
@@ -115,6 +116,7 @@ public class ShopHud : MonoBehaviour
         endScreenVisible = false;
         if (endPanel != null) endPanel.SetActive(false);
         HidePauseMenu();
+        RestoreRunningTimeScale();
         if (GunsmithGameManager.Instance == null ||
             (GunsmithGameManager.Instance.Phase != GamePhase.Victory &&
              GunsmithGameManager.Instance.Phase != GamePhase.Defeat))
@@ -250,14 +252,21 @@ public class ShopHud : MonoBehaviour
         pausePanel.SetActive(true);
         pauseVisible = true;
         SetUiOpen(true);
+        Time.timeScale = RunRules.PauseTimeScale(true);
     }
 
     private void HidePauseMenu()
     {
         pauseVisible = false;
         if (pausePanel != null) pausePanel.SetActive(false);
+        RestoreRunningTimeScale();
         if (!endScreenVisible && !AnyStationUiOpen())
             SetUiOpen(false);
+    }
+
+    public static void RestoreRunningTimeScale()
+    {
+        Time.timeScale = RunRules.PauseTimeScale(false);
     }
 
     private static bool AnyStationUiOpen()

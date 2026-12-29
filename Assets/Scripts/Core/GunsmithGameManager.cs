@@ -16,6 +16,7 @@ public class GunsmithGameManager : MonoBehaviour
     public GamePhase Phase { get; private set; }
     public int OwnedAmmoPresses { get; private set; }
     public int HiredEmployees { get; private set; }
+    public int HiredToday { get; private set; }
     public bool RackLocked { get; private set; }
     public StoneState Stone { get; private set; }
     public RunSnapshot MorningSnapshot { get; private set; }
@@ -47,6 +48,7 @@ public class GunsmithGameManager : MonoBehaviour
             return;
         }
         Instance = this;
+        Time.timeScale = 1f;
         Stone = new StoneState();
         Day = 1;
         Cash = CampaignBalance.StartingCash;
@@ -101,6 +103,7 @@ public class GunsmithGameManager : MonoBehaviour
         PendingRestore = null;
         PendingFullReset = true;
         PlaythroughSketchyAppeared = false;
+        Time.timeScale = 1f;
         ReloadShopScene();
     }
 
@@ -110,8 +113,10 @@ public class GunsmithGameManager : MonoBehaviour
         Cash = CampaignBalance.StartingCash;
         OwnedAmmoPresses = CampaignBalance.StartingPresses;
         HiredEmployees = 0;
+        HiredToday = 0;
         RackLocked = false;
         wagesPaidToday = false;
+        Time.timeScale = 1f;
         PartStock.Clear();
         UnlockedBlueprints.Clear();
         LeftoverCustomerParts.Clear();
@@ -132,6 +137,8 @@ public class GunsmithGameManager : MonoBehaviour
     {
         Phase = GamePhase.Morning;
         RackLocked = false;
+        HiredToday = 0;
+        Time.timeScale = 1f;
         RestorePlayerForMorning();
         SyncInventoryAmmoFromState();
         if (captureSnapshot)
@@ -200,6 +207,7 @@ public class GunsmithGameManager : MonoBehaviour
             rewind.stone.sketchyAppearedThisPlaythrough = Stone.sketchyAppearedThisPlaythrough;
             rewind.stone.sketchyHelped = Stone.sketchyHelped;
             PendingRestore = rewind;
+            Time.timeScale = 1f;
             ReloadShopScene();
             return;
         }
@@ -218,6 +226,7 @@ public class GunsmithGameManager : MonoBehaviour
         snap.cash = Cash;
         snap.ownedAmmoPresses = OwnedAmmoPresses;
         snap.hiredEmployees = HiredEmployees;
+        snap.hiredToday = HiredToday;
         snap.rackLocked = RackLocked;
         snap.stone = new StoneState
         {
@@ -276,6 +285,7 @@ public class GunsmithGameManager : MonoBehaviour
         Cash = snap.cash;
         OwnedAmmoPresses = snap.ownedAmmoPresses;
         HiredEmployees = snap.hiredEmployees;
+        HiredToday = snap.hiredToday;
         RackLocked = snap.rackLocked;
         Stone = snap.stone ?? new StoneState();
         PlaythroughSketchyAppeared = Stone.sketchyAppearedThisPlaythrough;
@@ -445,6 +455,7 @@ public class GunsmithGameManager : MonoBehaviour
             return false;
         }
         HiredEmployees += 1;
+        HiredToday += 1;
         Notify();
         return true;
     }
@@ -572,19 +583,20 @@ public class GunsmithGameManager : MonoBehaviour
         if (wagesPaidToday) return;
         wagesPaidToday = true;
         int wage = RunRules.EmployeeWagePerDay;
-        int affordable = RunRules.AffordableEmployees(Cash, HiredEmployees, wage);
-        if (HiredEmployees <= 0) return;
-        if (affordable < HiredEmployees)
+        int payable = RunRules.EmployeesOwedWages(HiredEmployees, HiredToday);
+        int affordable = RunRules.AffordableEmployees(Cash, payable, wage);
+        if (payable <= 0) return;
+        if (affordable < payable)
         {
-            int released = HiredEmployees - affordable;
-            HiredEmployees = affordable;
-            Cash -= RunRules.WageBill(HiredEmployees, wage);
-            ShopHud.ShowToast("Paid $" + RunRules.WageBill(HiredEmployees, wage) + " in wages and let " + released + " employee(s) go.");
+            int released = payable - affordable;
+            HiredEmployees -= released;
+            Cash -= RunRules.WageBill(affordable, wage);
+            ShopHud.ShowToast("Paid $" + RunRules.WageBill(affordable, wage) + " in wages and let " + released + " employee(s) go.");
             Notify();
             return;
         }
 
-        Cash -= RunRules.WageBill(HiredEmployees, wage);
+        Cash -= RunRules.WageBill(payable, wage);
     }
 
     public void ClearNightActors()
@@ -687,6 +699,7 @@ public class GunsmithGameManager : MonoBehaviour
 
     private void ReloadShopScene()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene("weapon_shop");
     }
 }

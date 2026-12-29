@@ -10,6 +10,7 @@ public class ShopSceneBootstrap : MonoBehaviour
 
     private void Awake()
     {
+        Time.timeScale = 1f;
         EnsureCore();
         WireExistingStations();
         EnsureMissingStations();
@@ -187,7 +188,7 @@ public class ShopSceneBootstrap : MonoBehaviour
         });
         EnsureStation("GunRack", new Vector3(204.2f, 1.1f, -2.6f), PrimitiveType.Cube, new Vector3(1.4f, 1.8f, 0.25f), go => go.AddComponent<GunRack>());
         EnsureStation("CustomerCounter", new Vector3(200f, 0.6f, 2.8f), PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 0.7f), go => go.AddComponent<CustomerCounter>());
-        EnsureStation("StartNightBell", new Vector3(201.6f, 1.1f, -6.4f), PrimitiveType.Cylinder, new Vector3(0.45f, 0.7f, 0.45f), go =>
+        EnsureStation("StartNightBell", new Vector3(RunRules.StartNightBellWorldX, RunRules.StartNightBellWorldY, RunRules.StartNightBellWorldZ), PrimitiveType.Cylinder, new Vector3(0.45f, 0.7f, 0.45f), go =>
         {
             if (go.GetComponent<StartNightBell>() == null) go.AddComponent<StartNightBell>();
             Renderer renderer = go.GetComponent<Renderer>();

@@ -13,6 +13,7 @@ public static class DemoCoreFoundationTests
         TestAutoSearCatalogInclusion();
         TestZombieRepathThrottling();
         TestDemoVsCampaignParity();
+        TestPausePlacementAndWages();
         TestSourceAndProjectSettings();
 
         if (failures > 0)
@@ -154,6 +155,31 @@ public static class DemoCoreFoundationTests
         RunRules.IsDemoMode = true;
     }
 
+    private static void TestPausePlacementAndWages()
+    {
+        AssertEqual(0f, RunRules.PauseTimeScale(true), 0.001f, "pause sets timeScale to 0");
+        AssertEqual(1f, RunRules.PauseTimeScale(false), 0.001f, "unpause restores timeScale to 1");
+
+        AssertTrue(RunRules.WeaponFireBlockedByDefensePlacement(true, false), "placing defenses blocks gunfire");
+        AssertTrue(RunRules.WeaponFireBlockedByDefensePlacement(false, true), "the click that exits placement does not fire");
+        AssertTrue(!RunRules.WeaponFireBlockedByDefensePlacement(false, false), "gunfire resumes after placement ends and the mouse is released");
+
+        AssertEqual(40, RunRules.HireDayCost(RunRules.EmployeeWagePerDay), "hire charges one day's wage");
+        AssertEqual(0, RunRules.EmployeesOwedWages(1, 1), "an employee hired today is not charged a second wage");
+        AssertEqual(2, RunRules.EmployeesOwedWages(3, 1), "only employees hired before today owe the morning wage");
+        AssertEqual(0, RunRules.WageBill(RunRules.EmployeesOwedWages(1, 1), 40), "hire-day wage bill stays zero after the hire charge");
+        AssertEqual(40, RunRules.WageBill(RunRules.EmployeesOwedWages(1, 0), 40), "the next morning charges the same employee once");
+        AssertEqual(1, RunRules.AffordableEmployees(50, RunRules.EmployeesOwedWages(3, 0), 40), "partial-wage retention still uses Cash / wage");
+        AssertEqual(0, RunRules.AffordableEmployees(30, RunRules.EmployeesOwedWages(3, 1), 40), "partial-wage retention still applies to employees owed wages");
+
+        AssertEqual("Yard Prep", RunRules.DisplayPhaseName(GamePhase.YardPrep), "HUD prints Yard Prep instead of the raw enum");
+        AssertEqual("AfterHours", RunRules.DisplayPhaseName(GamePhase.AfterHours), "other phases keep their existing labels");
+
+        AssertTrue(RunRules.IsYardSideOfBackDoor(RunRules.StartNightBellWorldZ), "Start Night bell is on the yard side of the Back Door");
+        AssertTrue(!RunRules.IsYardSideOfBackDoor(-3f), "shop-side positions are not treated as yard");
+        AssertEqual(-6.4f, RunRules.StartNightBellWorldZ, 0.001f, "bell stays at the confirmed yard spawn");
+    }
+
     private static void TestSourceAndProjectSettings()
     {
         string root = FindRepoRoot();
@@ -176,6 +202,8 @@ public static class DemoCoreFoundationTests
         string bootstrap = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/ShopSceneBootstrap.cs"));
         AssertTrue(bootstrap.IndexOf("EnsurePlayerAndCameraTags", StringComparison.Ordinal) >= 0, "bootstrap verifies camera and player tags at runtime");
         AssertTrue(bootstrap.IndexOf("StartNightBell", StringComparison.Ordinal) >= 0, "bootstrap creates the Start Night bell");
+        AssertTrue(bootstrap.IndexOf("StartNightBellWorldZ", StringComparison.Ordinal) >= 0, "bell spawn uses the confirmed yard-side Z");
+        AssertTrue(bootstrap.IndexOf("Time.timeScale = 1f", StringComparison.Ordinal) >= 0, "scene bootstrap restores timeScale on load");
 
         string attack = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapons/Attack.cs"));
         AssertTrue(attack.IndexOf("ShopHud.IsUiOpen", StringComparison.Ordinal) >= 0, "Attack checks IsUiOpen every frame");
@@ -183,6 +211,22 @@ public static class DemoCoreFoundationTests
         string hud = File.ReadAllText(Path.Combine(root, "Assets/Scripts/UI/ShopHud.cs"));
         AssertTrue(hud.IndexOf("public static bool IsUiOpen", StringComparison.Ordinal) >= 0, "ShopHud exposes IsUiOpen");
         AssertTrue(hud.IndexOf("ShowPauseMenu", StringComparison.Ordinal) >= 0, "pause menu participates in the UI fire-lock");
+        AssertTrue(hud.IndexOf("Time.timeScale = RunRules.PauseTimeScale(true)", StringComparison.Ordinal) >= 0, "pause sets timeScale to 0");
+        AssertTrue(hud.IndexOf("RestoreRunningTimeScale", StringComparison.Ordinal) >= 0, "unpause and end-screen hide restore timeScale");
+        AssertTrue(hud.IndexOf("Time.unscaledTime", StringComparison.Ordinal) >= 0, "pause-safe HUD timers use unscaled time");
+        AssertTrue(hud.IndexOf("DisplayPhaseName", StringComparison.Ordinal) >= 0, "HUD uses the Yard Prep display name");
+
+        string placer = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/DefensePlacer.cs"));
+        AssertTrue(placer.IndexOf("SuppressFireUntilMouseUp", StringComparison.Ordinal) >= 0, "exiting placement suppresses the leftover click");
+        AssertTrue(attack.IndexOf("WeaponFireBlockedByDefensePlacement", StringComparison.Ordinal) >= 0, "Attack blocks fire while placing defenses");
+
+        string gm = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/GunsmithGameManager.cs"));
+        AssertTrue(gm.IndexOf("HiredToday", StringComparison.Ordinal) >= 0, "hires made today are tracked");
+        AssertTrue(gm.IndexOf("EmployeesOwedWages", StringComparison.Ordinal) >= 0, "morning wages skip employees already paid on hire");
+        AssertTrue(gm.IndexOf("Time.timeScale = 1f", StringComparison.Ordinal) >= 0, "scene load, restart, and rewind restore timeScale");
+
+        string snap = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/RunSnapshot.cs"));
+        AssertTrue(snap.IndexOf("hiredToday", StringComparison.Ordinal) >= 0, "HiredToday is captured in the run snapshot");
 
         string door = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Shop/BackDoor.cs"));
         AssertTrue(door.IndexOf("TryBeginNight", StringComparison.Ordinal) < 0, "Back Door no longer starts the night");
@@ -241,6 +285,13 @@ public static class DemoCoreFoundationTests
     }
 
     private static void AssertEqual(int expected, int actual, string message)
+    {
+        if (expected == actual) return;
+        failures++;
+        Console.WriteLine("ASSERT EQUAL failed: " + message + " expected " + expected + " got " + actual);
+    }
+
+    private static void AssertEqual(string expected, string actual, string message)
     {
         if (expected == actual) return;
         failures++;

@@ -122,6 +122,32 @@ public static class RunRules
         return isUiOpen;
     }
 
+    public static bool WeaponFireBlockedByDefensePlacement(bool placing, bool suppressUntilMouseUp)
+    {
+        return placing || suppressUntilMouseUp;
+    }
+
+    public static float PauseTimeScale(bool paused)
+    {
+        return paused ? 0f : 1f;
+    }
+
+    public static string DisplayPhaseName(GamePhase phase)
+    {
+        if (phase == GamePhase.YardPrep) return "Yard Prep";
+        return phase.ToString();
+    }
+
+    public const float ShopBackDoorWorldZ = -4f;
+    public const float StartNightBellWorldX = 201.6f;
+    public const float StartNightBellWorldY = 1.1f;
+    public const float StartNightBellWorldZ = -6.4f;
+
+    public static bool IsYardSideOfBackDoor(float worldZ)
+    {
+        return worldZ < ShopBackDoorWorldZ;
+    }
+
     public static bool CameraHasMainCameraTag(string cameraTag)
     {
         return cameraTag == MainCameraTag;
@@ -368,6 +394,19 @@ public static class RunRules
     {
         if (employees <= 0 || wagePerDay <= 0) return 0;
         return employees * wagePerDay;
+    }
+
+    public static int EmployeesOwedWages(int hiredEmployees, int hiredToday)
+    {
+        if (hiredEmployees <= 0) return 0;
+        if (hiredToday <= 0) return hiredEmployees;
+        int owed = hiredEmployees - hiredToday;
+        return owed < 0 ? 0 : owed;
+    }
+
+    public static int HireDayCost(int wagePerDay)
+    {
+        return wagePerDay < 0 ? 0 : wagePerDay;
     }
 
     public static bool CountsAsLivingEnemy(bool exists, bool isDead)

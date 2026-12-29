@@ -4,9 +4,13 @@ public class DefensePlacer : MonoBehaviour
 {
     public DefenseKind selected = DefenseKind.Barricade;
     public bool placing;
+    public bool SuppressFireUntilMouseUp { get; private set; }
 
     private void Update()
     {
+        if (SuppressFireUntilMouseUp && !Input.GetMouseButton(0))
+            SuppressFireUntilMouseUp = false;
+
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
         if (!RunRules.CanPlaceDefenses(gm.Phase)) return;
@@ -16,7 +20,11 @@ public class DefensePlacer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha6)) selected = DefenseKind.SpikeTrap;
         if (Input.GetKeyDown(KeyCode.Alpha7)) selected = DefenseKind.Mine;
         if (Input.GetKeyDown(KeyCode.Alpha8)) selected = DefenseKind.Turret;
-        if (Input.GetKeyDown(KeyCode.G)) placing = !placing;
+        if (Input.GetKeyDown(KeyCode.G))
+        {
+            placing = !placing;
+            if (!placing) SuppressFireUntilMouseUp = true;
+        }
 
         if (!placing) return;
         if (!Input.GetMouseButtonDown(0)) return;

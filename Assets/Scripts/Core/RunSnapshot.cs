@@ -82,6 +82,7 @@ public class RunSnapshot
     public List<ReloadingRecord> reloadingComponents = new List<ReloadingRecord>();
     public int ownedAmmoPresses;
     public int hiredEmployees;
+    public int hiredToday;
     public List<WeaponRecord> personalFirearms = new List<WeaponRecord>();
     public string[] rackInstanceIds = new string[RunRules.GunRackSlots];
     public List<PlacedDefenseRecord> placedDefenses = new List<PlacedDefenseRecord>();
@@ -97,6 +98,7 @@ public class RunSnapshot
         copy.cash = cash;
         copy.ownedAmmoPresses = ownedAmmoPresses;
         copy.hiredEmployees = hiredEmployees;
+        copy.hiredToday = hiredToday;
         copy.rackLocked = rackLocked;
         copy.stone = new StoneState
         {
