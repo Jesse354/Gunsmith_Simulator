@@ -7,6 +7,7 @@ public static class Milestone1FollowupTests
 
     public static int Main()
     {
+        RunRules.IsDemoMode = false;
         TestVerifiedMilestoneFixes();
         TestDeterministicPricingAndPayouts();
         TestDeclineAndWagesAndAmmo();
@@ -138,6 +139,7 @@ public static class Milestone1FollowupTests
         string zombie = File.ReadAllText(Path.Combine(root, "Assets/Scripts/EnemyAI/ZombieAI.cs"));
         AssertTrue(zombie.IndexOf("attackDamage = 100f", StringComparison.Ordinal) < 0, "zombie attackDamage is no longer 100");
         AssertTrue(zombie.IndexOf("FindBlockingBarricade", StringComparison.Ordinal) >= 0, "zombies attack blocking barricades");
+        AssertTrue(zombie.IndexOf("RefreshBlockingBarricade", StringComparison.Ordinal) >= 0, "barricade scans are throttled");
 
         string orderUi = File.ReadAllText(Path.Combine(root, "Assets/Scripts/UI/CustomerOrderUI.cs"));
         AssertTrue(orderUi.IndexOf("Decline / Turn Away", StringComparison.Ordinal) >= 0, "regular customers can be turned away");

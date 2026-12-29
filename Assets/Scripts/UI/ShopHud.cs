@@ -6,6 +6,10 @@ public class ShopHud : MonoBehaviour
 {
     public static ShopHud Instance { get; private set; }
     public static bool UiOpen { get; private set; }
+    public static bool IsUiOpen
+    {
+        get { return UiOpen; }
+    }
 
     public Text promptText;
     public Text statusText;
@@ -16,10 +20,13 @@ public class ShopHud : MonoBehaviour
     private GameObject endPanel;
     private Text endText;
     private bool endScreenVisible;
+    private GameObject pausePanel;
+    private bool pauseVisible;
 
     private void Awake()
     {
         Instance = this;
+        RestoreRunningTimeScale();
         EnsureEventSystem();
         BuildHud();
     }
@@ -37,7 +44,7 @@ public class ShopHud : MonoBehaviour
                 defense = "\nDefense G: " + (placer.placing ? "ON" : "OFF") +
                           "  Active " + placer.selected + "  [5-8]";
             }
-            statusText.text = "Day " + gm.Day + "/30  $" + gm.Cash + "  " + gm.Phase + stone +
+            statusText.text = "Day " + gm.Day + "/" + RunRules.TotalNights + "  $" + gm.Cash + "  " + RunRules.DisplayPhaseName(gm.Phase) + stone +
                               "\nPresses " + gm.OwnedAmmoPresses + "  Employees " + gm.HiredEmployees +
                               "  Rack " + gm.CountRackGuns() + "/3" + defense;
         }
@@ -49,7 +56,7 @@ public class ShopHud : MonoBehaviour
             if (held) stoneText.text = RunRules.StoneItemName + "\n" + RunRules.StoneTooltip;
         }
 
-        if (toastText != null && Time.time > toastUntil)
+        if (toastText != null && Time.unscaledTime > toastUntil)
             toastText.text = "";
 
         if (gm != null && (gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat))
@@ -61,10 +68,21 @@ public class ShopHud : MonoBehaviour
             HideEndScreen();
         }
 
-        if (Input.GetKeyDown(KeyCode.Escape) && UiOpen)
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
-            CloseAllStationUis();
-            SetUiOpen(false);
+            if (pauseVisible)
+            {
+                HidePauseMenu();
+            }
+            else if (AnyStationUiOpen())
+            {
+                CloseAllStationUis();
+                SetUiOpen(false);
+            }
+            else if (gm == null || (gm.Phase != GamePhase.Victory && gm.Phase != GamePhase.Defeat))
+            {
+                ShowPauseMenu();
+            }
         }
     }
 
@@ -78,14 +96,14 @@ public class ShopHud : MonoBehaviour
         PlayerMovement move = FindFirstObjectByType<PlayerMovement>();
         if (move != null) move.uiBlocksMove = open;
         Attack attack = FindFirstObjectByType<Attack>();
-        if (attack != null) attack.ignoreInputThisFrame = open;
+        if (attack != null && open) attack.ignoreInputThisFrame = true;
     }
 
     public static void ShowToast(string message)
     {
         if (Instance == null || Instance.toastText == null) return;
         Instance.toastText.text = message;
-        Instance.toastUntil = Time.time + 3f;
+        Instance.toastUntil = Time.unscaledTime + 3f;
     }
 
     public void SetPrompt(string text)
@@ -97,6 +115,8 @@ public class ShopHud : MonoBehaviour
     {
         endScreenVisible = false;
         if (endPanel != null) endPanel.SetActive(false);
+        HidePauseMenu();
+        RestoreRunningTimeScale();
         if (GunsmithGameManager.Instance == null ||
             (GunsmithGameManager.Instance.Phase != GamePhase.Victory &&
              GunsmithGameManager.Instance.Phase != GamePhase.Defeat))
@@ -141,7 +161,7 @@ public class ShopHud : MonoBehaviour
         if (endText != null)
         {
             endText.text = phase == GamePhase.Victory
-                ? "VICTORY\nYou survived Night 30.\nPress Restart or Enter to start a new run."
+                ? "VICTORY\nYou survived Night " + RunRules.TotalNights + ".\nPress Restart or Enter to start a new run."
                 : "RUN OVER\nThe shop fell. Press Restart or Enter to try again from Day 1.";
         }
     }
@@ -208,6 +228,73 @@ public class ShopHud : MonoBehaviour
         rrtb.anchoredPosition = new Vector2(0f, 28f);
         restart.onClick.AddListener(RestartRun);
         endPanel.SetActive(false);
+
+        pausePanel = UiFactory.CreatePanel(canvas.transform, "PausePanel", new Vector2(520f, 240f));
+        Text pauseText = UiFactory.CreateText(pausePanel.transform, "PauseText", "PAUSED\nPress Escape or Resume to continue.", 26, TextAnchor.UpperCenter);
+        RectTransform pauseTextRt = pauseText.rectTransform;
+        pauseTextRt.anchorMin = new Vector2(0f, 0.35f);
+        pauseTextRt.anchorMax = new Vector2(1f, 1f);
+        pauseTextRt.offsetMin = new Vector2(24f, 0f);
+        pauseTextRt.offsetMax = new Vector2(-24f, -24f);
+        Button resume = UiFactory.CreateButton(pausePanel.transform, "Resume", new Vector2(180f, 44f));
+        RectTransform resumeRt = resume.GetComponent<RectTransform>();
+        resumeRt.anchorMin = new Vector2(0.5f, 0f);
+        resumeRt.anchorMax = new Vector2(0.5f, 0f);
+        resumeRt.pivot = new Vector2(0.5f, 0f);
+        resumeRt.anchoredPosition = new Vector2(0f, 28f);
+        resume.onClick.AddListener(HidePauseMenu);
+        pausePanel.SetActive(false);
+    }
+
+    private void ShowPauseMenu()
+    {
+        if (pausePanel == null) return;
+        pausePanel.SetActive(true);
+        pauseVisible = true;
+        SetUiOpen(true);
+        Time.timeScale = RunRules.PauseTimeScale(true);
+    }
+
+    private void HidePauseMenu()
+    {
+        pauseVisible = false;
+        if (pausePanel != null) pausePanel.SetActive(false);
+        RestoreRunningTimeScale();
+        if (!endScreenVisible && !AnyStationUiOpen())
+            SetUiOpen(false);
+    }
+
+    public static void RestoreRunningTimeScale()
+    {
+        Time.timeScale = RunRules.PauseTimeScale(false);
+    }
+
+    private static bool AnyStationUiOpen()
+    {
+        return IsOpen<WeaponsBenchUI>() ||
+               IsOpen<ComputerTerminalUI>() ||
+               IsOpen<ResearchStationUI>() ||
+               IsOpen<AmmoPressUI>() ||
+               IsOpen<GunRackUI>() ||
+               IsOpen<CustomerOrderUI>();
+    }
+
+    private static bool IsOpen<T>() where T : MonoBehaviour
+    {
+        T ui = FindFirstObjectByType<T>();
+        if (ui == null) return false;
+        WeaponsBenchUI bench = ui as WeaponsBenchUI;
+        if (bench != null) return bench.IsOpen;
+        ComputerTerminalUI pc = ui as ComputerTerminalUI;
+        if (pc != null) return pc.IsOpen;
+        ResearchStationUI research = ui as ResearchStationUI;
+        if (research != null) return research.IsOpen;
+        AmmoPressUI press = ui as AmmoPressUI;
+        if (press != null) return press.IsOpen;
+        GunRackUI rack = ui as GunRackUI;
+        if (rack != null) return rack.IsOpen;
+        CustomerOrderUI order = ui as CustomerOrderUI;
+        return order != null && order.IsOpen;
     }
 
     private static void EnsureEventSystem()

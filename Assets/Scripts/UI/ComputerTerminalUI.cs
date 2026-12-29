@@ -10,12 +10,21 @@ public class ComputerTerminalUI : MonoBehaviour
     private string selectedCaliber = "Ammo_9mm";
     private Transform listRoot;
     private RectTransform listContent;
+    private Button pressButton;
+    private Button hireButton;
+    private Text pressLabel;
+    private Text hireLabel;
 
     private void Awake()
     {
         terminal = FindFirstObjectByType<ComputerTerminal>();
         Build();
         Close();
+    }
+
+    public bool IsOpen
+    {
+        get { return panel != null && panel.activeSelf; }
     }
 
     public void Open()
@@ -37,6 +46,7 @@ public class ComputerTerminalUI : MonoBehaviour
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || body == null) return;
         ReloadingRecord rec = gm.GetReloading(selectedCaliber);
+        RefreshFooterPrices(gm);
         body.text = "Cash $" + gm.Cash +
                     "\nPresses " + gm.OwnedAmmoPresses + "  Employees " + gm.HiredEmployees + "/" + gm.OwnedAmmoPresses +
                     "  Wage $" + RunRules.EmployeeWagePerDay + "/day" +
@@ -65,13 +75,15 @@ public class ComputerTerminalUI : MonoBehaviour
         listRoot = UiFactory.CreateScrollContent(panel.transform, "ShopList", new Vector2(16f, 72f), new Vector2(-16f, -148f));
         listContent = listRoot.GetComponent<RectTransform>();
 
-        Button press = UiFactory.CreateButton(panel.transform, "Buy Ammo Press", new Vector2(200f, 40f));
-        PlaceFooter(press, 16f);
-        press.onClick.AddListener(() => { if (terminal != null) terminal.BuyPress(); Refresh(); });
+        pressButton = UiFactory.CreateButton(panel.transform, "Buy Ammo Press", new Vector2(240f, 40f));
+        PlaceFooter(pressButton, 16f);
+        pressButton.onClick.AddListener(() => { if (terminal != null) terminal.BuyPress(); Refresh(); });
+        pressLabel = pressButton.GetComponentInChildren<Text>();
 
-        Button hire = UiFactory.CreateButton(panel.transform, "Hire Employee", new Vector2(200f, 40f));
-        PlaceFooter(hire, 228f);
-        hire.onClick.AddListener(() => { if (terminal != null) terminal.HireEmployee(); Refresh(); });
+        hireButton = UiFactory.CreateButton(panel.transform, "Hire Employee", new Vector2(240f, 40f));
+        PlaceFooter(hireButton, 268f);
+        hireButton.onClick.AddListener(() => { if (terminal != null) terminal.HireEmployee(); Refresh(); });
+        hireLabel = hireButton.GetComponentInChildren<Text>();
 
         Button close = UiFactory.CreateButton(panel.transform, "Close", new Vector2(140f, 40f));
         RectTransform crt = close.GetComponent<RectTransform>();
@@ -144,8 +156,19 @@ public class ComputerTerminalUI : MonoBehaviour
             AddId(ids, seen, barrel != null ? barrel.name : null);
         foreach (var part in lib.AllParts)
             AddId(ids, seen, part != null ? part.name : null);
+        if (RunRules.CatalogShouldIncludeAutoSear(lib.catalog != null && lib.catalog.autoSear != null))
+            AddId(ids, seen, RunRules.AutoSearId);
         ids.Sort();
         return ids;
+    }
+
+    private void RefreshFooterPrices(GunsmithGameManager gm)
+    {
+        if (gm == null) return;
+        int pressPrice = CampaignBalance.PressPrice(gm.OwnedAmmoPresses);
+        int hirePrice = RunRules.EmployeeWagePerDay;
+        if (pressLabel != null) pressLabel.text = "Buy Ammo Press $" + pressPrice;
+        if (hireLabel != null) hireLabel.text = "Hire Employee $" + hirePrice;
     }
 
     private static void AddId(List<string> ids, HashSet<string> seen, string id)

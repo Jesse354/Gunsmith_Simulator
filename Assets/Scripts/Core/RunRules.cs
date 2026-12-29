@@ -6,7 +6,26 @@ using System;
 public static class RunRules
 {
     public const int FinalNight = 30;
+    public const int DemoNights = 5;
     public const int GunRackSlots = 3;
+    public const string PlayerTag = "Player";
+    public const string MainCameraTag = "MainCamera";
+    public const string AutoSearId = "AutoSear";
+
+    /// <summary>
+    /// Demo branch/build default. Set false to restore the full 30-night campaign.
+    /// </summary>
+    public static bool IsDemoMode = true;
+
+    /// <summary>
+    /// When false, demo shops hide AutoSear stock and blueprints. Campaign always offers AutoSear.
+    /// </summary>
+    public static bool AllowAutoSearInDemo = true;
+
+    public static int TotalNights
+    {
+        get { return IsDemoMode ? DemoNights : FinalNight; }
+    }
     public const float AmmoPressBatchSeconds = 10f;
     public const int AmmoPressBatchSize = 10;
     public const int EmployeeWagePerDay = 40;
@@ -21,12 +40,19 @@ public static class RunRules
 
     public static int ZombiesForNight(int day)
     {
-        day = ClampDay(day);
-        if (day >= FinalNight) return 80;
-        return 4 + day * 2;
+        if (IsDemoMode) return CountWaveZombies(DemoWavesForNight(day));
+        return ZombiesForNightCampaign(day);
     }
 
     public static int ClampDay(int day)
+    {
+        if (day < 1) return 1;
+        int max = TotalNights;
+        if (day > max) return max;
+        return day;
+    }
+
+    public static int ClampCampaignDay(int day)
     {
         if (day < 1) return 1;
         if (day > FinalNight) return FinalNight;
@@ -52,17 +78,131 @@ public static class RunRules
 
     public static bool AfterHoursPressIsManualOnly(GamePhase phase)
     {
-        return phase == GamePhase.AfterHours || phase == GamePhase.Morning;
+        return phase == GamePhase.AfterHours || phase == GamePhase.YardPrep || phase == GamePhase.Morning;
     }
 
     public static bool RackLocksOnBackDoor(GamePhase phase)
     {
-        return phase == GamePhase.AfterHours;
+        return false;
+    }
+
+    public static bool RackLocksOnStartNight(GamePhase phase)
+    {
+        return phase == GamePhase.YardPrep;
+    }
+
+    public static bool BackDoorStartsNight()
+    {
+        return false;
+    }
+
+    public static bool CanTravelThroughBackDoor(GamePhase phase)
+    {
+        return phase == GamePhase.AfterHours || phase == GamePhase.YardPrep;
+    }
+
+    public static GamePhase PhaseAfterBackDoorTravel(GamePhase phase)
+    {
+        if (phase == GamePhase.AfterHours) return GamePhase.YardPrep;
+        return phase;
+    }
+
+    public static bool CanPlaceDefenses(GamePhase phase)
+    {
+        return phase == GamePhase.DayShift || phase == GamePhase.AfterHours || phase == GamePhase.YardPrep;
+    }
+
+    public static bool CanStartNight(GamePhase phase, int rackGuns)
+    {
+        return RackLocksOnStartNight(phase) && rackGuns > 0;
+    }
+
+    public static bool PlayerIsInYard(float playerZ, float yardZ, float insideZ)
+    {
+        float toYard = playerZ > yardZ ? playerZ - yardZ : yardZ - playerZ;
+        float toInside = playerZ > insideZ ? playerZ - insideZ : insideZ - playerZ;
+        return toYard <= toInside;
+    }
+
+    public static bool ShouldMovePlayerToYardOnNightStart(bool playerIsInYard)
+    {
+        return !playerIsInYard;
+    }
+
+    public static bool ShouldClearPlacementMode(GamePhase phase)
+    {
+        return !CanPlaceDefenses(phase);
+    }
+
+    public static bool WeaponFireBlockedByUi(bool isUiOpen)
+    {
+        return isUiOpen;
+    }
+
+    public static bool WeaponFireBlockedByDefensePlacement(bool placing, bool suppressUntilMouseUp)
+    {
+        return placing || suppressUntilMouseUp;
+    }
+
+    public static float PauseTimeScale(bool paused)
+    {
+        return paused ? 0f : 1f;
+    }
+
+    public static string DisplayPhaseName(GamePhase phase)
+    {
+        if (phase == GamePhase.YardPrep) return "Yard Prep";
+        return phase.ToString();
+    }
+
+    public const float ShopBackDoorWorldZ = -4f;
+    public const float StartNightBellWorldX = 201.6f;
+    public const float StartNightBellWorldY = 1.1f;
+    public const float StartNightBellWorldZ = -6.4f;
+
+    public static bool IsYardSideOfBackDoor(float worldZ)
+    {
+        return worldZ < ShopBackDoorWorldZ;
+    }
+
+    public static bool CameraHasMainCameraTag(string cameraTag)
+    {
+        return cameraTag == MainCameraTag;
+    }
+
+    public static bool OnlyPlayerRootHasPlayerTag(string rootTag, string cameraTag)
+    {
+        return rootTag == PlayerTag && cameraTag != PlayerTag;
+    }
+
+    public static bool UniquePlayerTagCountIsValid(int playerTaggedCount)
+    {
+        return playerTaggedCount == 1;
+    }
+
+    public static bool CatalogShouldIncludeAutoSear(bool catalogHasAutoSear)
+    {
+        if (!catalogHasAutoSear) return false;
+        if (!IsDemoMode) return true;
+        return AllowAutoSearInDemo;
+    }
+
+    public static bool ShouldRefreshBarricadeScan(float now, float lastScanTime, float interval)
+    {
+        if (interval <= 0f) return true;
+        return now - lastScanTime >= interval;
     }
 
     public static bool IsVictoryNight(int day)
     {
-        return day >= FinalNight;
+        return day >= TotalNights;
+    }
+
+    public static bool SketchyCustomerAppearsOnDay(int day, bool alreadyAppearedThisPlaythrough)
+    {
+        if (!SketchyCustomerMayAppear(alreadyAppearedThisPlaythrough)) return false;
+        if (day < 2) return false;
+        return day == 3 || day % 7 == 0;
     }
 
     public static int ReloadingCost(ReloadingComponent component, EnumsAmmoTypeForCost ammoType)
@@ -273,6 +413,19 @@ public static class RunRules
         return employees * wagePerDay;
     }
 
+    public static int EmployeesOwedWages(int hiredEmployees, int hiredToday)
+    {
+        if (hiredEmployees <= 0) return 0;
+        if (hiredToday <= 0) return hiredEmployees;
+        int owed = hiredEmployees - hiredToday;
+        return owed < 0 ? 0 : owed;
+    }
+
+    public static int HireDayCost(int wagePerDay)
+    {
+        return wagePerDay < 0 ? 0 : wagePerDay;
+    }
+
     public static bool CountsAsLivingEnemy(bool exists, bool isDead)
     {
         return exists && !isDead;
@@ -280,7 +433,8 @@ public static class RunRules
 
     public static bool ShouldSpawnTankZombie(int night, int remainingToSpawn)
     {
-        night = ClampDay(night);
+        if (IsDemoMode) return false;
+        night = ClampCampaignDay(night);
         if (night < TankZombieFirstNight) return false;
         int interval = night >= 20 ? 5 : 8;
         return remainingToSpawn > 0 && remainingToSpawn % interval == 0;
@@ -288,35 +442,158 @@ public static class RunRules
 
     public static float NightSpawnInterval(int night)
     {
+        if (!IsDemoMode)
+        {
+            night = ClampCampaignDay(night);
+            return night >= FinalNight ? Night30SpawnInterval : DefaultNightSpawnInterval;
+        }
+
         night = ClampDay(night);
-        return night >= FinalNight ? Night30SpawnInterval : DefaultNightSpawnInterval;
+        return night >= DemoNights ? 0.40f : DefaultNightSpawnInterval;
     }
 
     public static float ZombieAttackDamage(int night)
     {
-        night = ClampDay(night);
-        float t = (night - 1) / 29f;
+        night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
+        float span = IsDemoMode ? (DemoNights - 1) : 29f;
+        if (span <= 0f) span = 1f;
+        float t = (night - 1) / span;
         return 15f + t * 10f;
     }
 
     public static float ZombieMaxHealth(int night, bool tank)
     {
-        night = ClampDay(night);
-        if (tank) return 180f + (night - 1) * 8f;
-        return 50f + (night - 1) * 2.5f;
+        return ZombieMaxHealth(night, tank ? ZombieKind.Tank : ZombieKind.Shambler);
+    }
+
+    public static float ZombieMaxHealth(int night, ZombieKind kind)
+    {
+        night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
+        float shambler = 50f + (night - 1) * 2.5f;
+        if (kind == ZombieKind.Sprinter) return shambler * 0.55f;
+        if (kind == ZombieKind.Bruiser) return 140f + (night - 1) * 8f;
+        if (kind == ZombieKind.Tank) return 180f + (night - 1) * 8f;
+        return shambler;
     }
 
     public static float ZombieArmorRating(int night, bool tank)
     {
-        night = ClampDay(night);
-        if (!tank) return 0f;
+        return ZombieArmorRating(night, tank ? ZombieKind.Tank : ZombieKind.Shambler);
+    }
+
+    public static float ZombieArmorRating(int night, ZombieKind kind)
+    {
+        night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
+        if (kind == ZombieKind.Bruiser) return 16f + night * 1.5f;
+        if (kind != ZombieKind.Tank) return 0f;
         return 20f + (night - TankZombieFirstNight) * 1.5f;
+    }
+
+    public static float ZombieMoveSpeed(ZombieKind kind)
+    {
+        if (kind == ZombieKind.Sprinter) return 5.4f;
+        if (kind == ZombieKind.Bruiser) return 1.35f;
+        if (kind == ZombieKind.Tank) return 1.15f;
+        return 2.1f;
+    }
+
+    public static WaveSpawn[][] WavesForNight(int night)
+    {
+        if (IsDemoMode) return DemoWavesForNight(night);
+        return CampaignWavesForNight(night);
+    }
+
+    public static WaveSpawn[][] DemoWavesForNight(int night)
+    {
+        night = ClampDay(night);
+        switch (night)
+        {
+            case 1:
+                return new[] { Wave(ZombieKind.Shambler, 6) };
+            case 2:
+                return new[] { Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3) };
+            case 3:
+                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4) };
+            case 4:
+                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 2) };
+            default:
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 8),
+                    Wave(ZombieKind.Sprinter, 6, ZombieKind.Shambler, 4),
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 3)
+                };
+        }
+    }
+
+    public static WaveSpawn[][] CampaignWavesForNight(int night)
+    {
+        night = ClampCampaignDay(night);
+        return new[] { Wave(ZombieKind.Shambler, ZombiesForNightCampaign(night)) };
+    }
+
+    public static int CountWaveZombies(WaveSpawn[][] waves)
+    {
+        if (waves == null) return 0;
+        int total = 0;
+        for (int w = 0; w < waves.Length; w++)
+        {
+            if (waves[w] == null) continue;
+            for (int i = 0; i < waves[w].Length; i++)
+                total += waves[w][i] != null ? waves[w][i].count : 0;
+        }
+        return total;
+    }
+
+    public static bool WaveContainsKind(WaveSpawn[] wave, ZombieKind kind)
+    {
+        if (wave == null) return false;
+        for (int i = 0; i < wave.Length; i++)
+            if (wave[i] != null && wave[i].kind == kind && wave[i].count > 0) return true;
+        return false;
+    }
+
+    private static int ZombiesForNightCampaign(int day)
+    {
+        day = ClampCampaignDay(day);
+        if (day >= FinalNight) return 80;
+        return 4 + day * 2;
+    }
+
+    private static WaveSpawn[] Wave(ZombieKind kind, int count)
+    {
+        return new[] { new WaveSpawn { kind = kind, count = count } };
+    }
+
+    private static WaveSpawn[] Wave(ZombieKind a, int aCount, ZombieKind b, int bCount)
+    {
+        return new[]
+        {
+            new WaveSpawn { kind = a, count = aCount },
+            new WaveSpawn { kind = b, count = bCount }
+        };
+    }
+
+    private static WaveSpawn[] Wave(ZombieKind a, int aCount, ZombieKind b, int bCount, ZombieKind c, int cCount)
+    {
+        return new[]
+        {
+            new WaveSpawn { kind = a, count = aCount },
+            new WaveSpawn { kind = b, count = bCount },
+            new WaveSpawn { kind = c, count = cCount }
+        };
     }
 
     public static string PlaceholderResourcePath(string meshName)
     {
         return "Gunsmith/Placeholders/" + meshName;
     }
+}
+
+public class WaveSpawn
+{
+    public ZombieKind kind;
+    public int count;
 }
 
 public enum EnumsAmmoTypeForCost

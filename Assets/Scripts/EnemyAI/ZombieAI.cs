@@ -27,6 +27,8 @@ public class ZombieAI : MonoBehaviour
     private float currentSpeed;
     private float lastRepathTime = -999f;
     private float lastAttackTime = -999f;
+    private float lastBarricadeScanTime = -999f;
+    private ZombieKind kind = ZombieKind.Shambler;
     private enum State { Chase, Attack, Dead }
     private State state = State.Chase;
     //private Rigidbody zombieRb;
@@ -56,7 +58,19 @@ public class ZombieAI : MonoBehaviour
 
     public void ApplyNightTuning(int night)
     {
+        ApplyKindTuning(night, kind);
+    }
+
+    public void ApplyKindTuning(int night, ZombieKind zombieKind)
+    {
+        kind = zombieKind;
         attackDamage = RunRules.ZombieAttackDamage(night);
+        if (RunRules.IsDemoMode || kind == ZombieKind.Sprinter || kind == ZombieKind.Bruiser)
+        {
+            currentSpeed = RunRules.ZombieMoveSpeed(kind);
+            randomizeSpeed = false;
+            if (agent != null) agent.speed = currentSpeed;
+        }
     }
 
     // Update is called once per frame
@@ -72,7 +86,7 @@ public class ZombieAI : MonoBehaviour
             return;
         }
 
-        blockingBarricade = FindBlockingBarricade();
+        RefreshBlockingBarricade();
         if (blockingBarricade != null)
         {
             EnterAttackState();
@@ -147,6 +161,19 @@ public class ZombieAI : MonoBehaviour
             armorPen = 0f,
             hitZone = Enums.HitZone.Unspecified
         });
+    }
+
+    private void RefreshBlockingBarricade()
+    {
+        bool cacheAlive = blockingBarricade != null;
+        if (cacheAlive && !RunRules.ShouldRefreshBarricadeScan(Time.time, lastBarricadeScanTime, repathInterval))
+            return;
+        if (!cacheAlive && lastBarricadeScanTime > 0f &&
+            !RunRules.ShouldRefreshBarricadeScan(Time.time, lastBarricadeScanTime, repathInterval))
+            return;
+
+        blockingBarricade = FindBlockingBarricade();
+        lastBarricadeScanTime = Time.time;
     }
 
     private Barricade FindBlockingBarricade()

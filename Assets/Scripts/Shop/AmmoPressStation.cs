@@ -54,7 +54,7 @@ public class AmmoPressStation : MonoBehaviour, IInteractable
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || IsBusy) return false;
         if (automated && !RunRules.EmployeesMayAutomatePresses(gm.Phase)) return false;
-        if (!automated && gm.Phase == GamePhase.NightDefense) return false;
+        if (!automated && (gm.Phase == GamePhase.NightDefense || gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat)) return false;
         if (!gm.CanCraftAmmo(selectedCaliberId, selectedAmmoType, RunRules.AmmoPressBatchSize)) return false;
         if (!gm.ConsumeReloadingForBatch(selectedCaliberId, selectedAmmoType, RunRules.AmmoPressBatchSize)) return false;
 

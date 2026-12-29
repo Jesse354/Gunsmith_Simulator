@@ -14,6 +14,11 @@ public class ResearchStationUI : MonoBehaviour
         Close();
     }
 
+    public bool IsOpen
+    {
+        get { return panel != null && panel.activeSelf; }
+    }
+
     public void Open()
     {
         if (station == null) station = FindFirstObjectByType<ResearchStation>();

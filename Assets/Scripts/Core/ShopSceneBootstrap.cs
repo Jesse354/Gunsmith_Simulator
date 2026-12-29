@@ -10,12 +10,74 @@ public class ShopSceneBootstrap : MonoBehaviour
 
     private void Awake()
     {
+        Time.timeScale = 1f;
         EnsureCore();
         WireExistingStations();
         EnsureMissingStations();
+        EnsurePlayerAndCameraTags();
         EnsurePlayerRig();
         DisableConflictingHarness();
         BakeNav();
+    }
+
+    public static void EnsurePlayerAndCameraTags()
+    {
+        GameObject playerRoot = FindPlayerRoot();
+        if (playerRoot != null && playerRoot.tag != RunRules.PlayerTag)
+            playerRoot.tag = RunRules.PlayerTag;
+
+        Camera playerCamera = null;
+        if (playerRoot != null)
+            playerCamera = playerRoot.GetComponentInChildren<Camera>();
+        if (playerCamera == null)
+            playerCamera = Camera.main;
+        if (playerCamera == null)
+        {
+            CameraMovement look = FindFirstObjectByType<CameraMovement>();
+            if (look != null) playerCamera = look.GetComponent<Camera>();
+        }
+
+        if (playerCamera != null)
+        {
+            if (playerCamera.CompareTag(RunRules.PlayerTag) && (playerRoot == null || playerCamera.gameObject != playerRoot))
+                playerCamera.tag = RunRules.MainCameraTag;
+            if (!playerCamera.CompareTag(RunRules.MainCameraTag))
+                playerCamera.tag = RunRules.MainCameraTag;
+        }
+
+        GameObject[] taggedPlayers = GameObject.FindGameObjectsWithTag(RunRules.PlayerTag);
+        if (taggedPlayers != null)
+        {
+            for (int i = 0; i < taggedPlayers.Length; i++)
+            {
+                GameObject tagged = taggedPlayers[i];
+                if (tagged == null) continue;
+                if (playerRoot != null && tagged == playerRoot) continue;
+                if (tagged.GetComponent<Camera>() != null || tagged.GetComponent<CameraMovement>() != null)
+                    tagged.tag = RunRules.MainCameraTag;
+            }
+        }
+    }
+
+    private static GameObject FindPlayerRoot()
+    {
+        GameObject named = GameObject.Find("Player Character");
+        if (named != null) return named;
+
+        GameObject[] taggedPlayers = GameObject.FindGameObjectsWithTag(RunRules.PlayerTag);
+        if (taggedPlayers != null)
+        {
+            for (int i = 0; i < taggedPlayers.Length; i++)
+            {
+                GameObject tagged = taggedPlayers[i];
+                if (tagged == null) continue;
+                if (tagged.GetComponent<PlayerMovement>() != null || tagged.GetComponent<Inventory>() != null)
+                    return tagged;
+            }
+        }
+
+        PlayerMovement movement = FindFirstObjectByType<PlayerMovement>();
+        return movement != null ? movement.gameObject : null;
     }
 
     private void Start()
@@ -103,6 +165,7 @@ public class ShopSceneBootstrap : MonoBehaviour
     private void WireExistingStations()
     {
         EnsureInteractable<BackDoor>("BackDoor");
+        EnsureInteractable<StartNightBell>("StartNightBell");
         EnsureInteractable<ComputerTerminal>("ComputerTerminal");
         EnsureInteractable<ResearchStation>("ResearchStation");
         EnsureInteractable<WeaponsBench>("Weapons_Bench_Temp");
@@ -125,6 +188,12 @@ public class ShopSceneBootstrap : MonoBehaviour
         });
         EnsureStation("GunRack", new Vector3(204.2f, 1.1f, -2.6f), PrimitiveType.Cube, new Vector3(1.4f, 1.8f, 0.25f), go => go.AddComponent<GunRack>());
         EnsureStation("CustomerCounter", new Vector3(200f, 0.6f, 2.8f), PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 0.7f), go => go.AddComponent<CustomerCounter>());
+        EnsureStation("StartNightBell", new Vector3(RunRules.StartNightBellWorldX, RunRules.StartNightBellWorldY, RunRules.StartNightBellWorldZ), PrimitiveType.Cylinder, new Vector3(0.45f, 0.7f, 0.45f), go =>
+        {
+            if (go.GetComponent<StartNightBell>() == null) go.AddComponent<StartNightBell>();
+            Renderer renderer = go.GetComponent<Renderer>();
+            if (renderer != null) renderer.material.color = new Color(0.72f, 0.82f, 0.95f);
+        });
         EnsurePressCount(1);
         ApplyPlaceholderMesh("Weapons_Bench_Temp", "WeaponsBench");
         ApplyPlaceholderMesh("ComputerTerminal", "OfficePC");
@@ -208,7 +277,9 @@ public class ShopSceneBootstrap : MonoBehaviour
 
     private void EnsurePlayerRig()
     {
+        EnsurePlayerAndCameraTags();
         GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null) player = FindPlayerRoot();
         if (player == null) return;
         PlayerInteract interact = player.GetComponent<PlayerInteract>();
         if (interact == null) interact = player.AddComponent<PlayerInteract>();

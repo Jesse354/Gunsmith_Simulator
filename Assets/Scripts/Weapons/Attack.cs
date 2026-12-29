@@ -80,6 +80,13 @@ public class Attack : MonoBehaviour
             return;
         }
 
+        if (ShopHud.IsUiOpen || RunRules.WeaponFireBlockedByUi(ShopHud.IsUiOpen))
+            return;
+
+        DefensePlacer placer = FindFirstObjectByType<DefensePlacer>();
+        if (placer != null && RunRules.WeaponFireBlockedByDefensePlacement(placer.placing, placer.SuppressFireUntilMouseUp))
+            return;
+
         bool triggerHeld = Input.GetKey(KeyCode.Mouse0);
         bool triggerActive = (currentWeapon != null && currentWeapon.hasAutoSear)
             ? triggerHeld

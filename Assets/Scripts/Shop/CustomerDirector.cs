@@ -141,10 +141,9 @@ public class CustomerDirector : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
-        if (!RunRules.SketchyCustomerMayAppear(gm.Stone.sketchyAppearedThisPlaythrough || GunsmithGameManager.PlaythroughSketchyAppeared))
+        bool already = gm.Stone.sketchyAppearedThisPlaythrough || GunsmithGameManager.PlaythroughSketchyAppeared;
+        if (!RunRules.SketchyCustomerAppearsOnDay(day, already))
             return;
-        if (day < 2) return;
-        if (day != 3 && day % 7 != 0) return;
 
         gm.MarkSketchyAppeared();
         var order = new ShopOrder

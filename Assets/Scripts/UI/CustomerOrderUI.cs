@@ -16,6 +16,11 @@ public class CustomerOrderUI : MonoBehaviour
         Close();
     }
 
+    public bool IsOpen
+    {
+        get { return panel != null && panel.activeSelf; }
+    }
+
     public void Open()
     {
         panel.SetActive(true);

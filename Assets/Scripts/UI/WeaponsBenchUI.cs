@@ -17,6 +17,11 @@ public class WeaponsBenchUI : MonoBehaviour
         Close();
     }
 
+    public bool IsOpen
+    {
+        get { return panel != null && panel.activeSelf; }
+    }
+
     public void Open(WeaponsBench target)
     {
         bench = target;

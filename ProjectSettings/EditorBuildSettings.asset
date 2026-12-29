@@ -8,8 +8,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/weapon_shop.unity
     guid: 13807da0ec859084cb89cb44aacdc39e
-  - enabled: 1
-    path: Assets/hell_razer.unity
-    guid: 780f291c19358df44ab093a5278a80a8
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
