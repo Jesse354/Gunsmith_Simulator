@@ -180,6 +180,143 @@ public static class RunRules
     {
         return now >= nextAllowedTick;
     }
+
+    public const int ReloadingPackSize = 50;
+    public const int DefaultPartBuyPrice = 40;
+    public const int TankZombieFirstNight = 8;
+    public const float Night30SpawnInterval = 0.55f;
+    public const float DefaultNightSpawnInterval = 0.45f;
+    public const string StudioName = "Clanker Studios";
+
+    public static uint StableHash(string value)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            if (string.IsNullOrEmpty(value)) return hash;
+            for (int i = 0; i < value.Length; i++)
+            {
+                hash ^= value[i];
+                hash *= 16777619;
+            }
+            return hash;
+        }
+    }
+
+    public static int PartBuyPrice(string partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return DefaultPartBuyPrice;
+        uint hash = StableHash(partId);
+        int tier = (int)(hash % 4u);
+        int variance = (int)(hash % 15u);
+        return 25 + tier * 12 + variance;
+    }
+
+    public static int BlueprintPrice(string partId)
+    {
+        return PartBuyPrice(partId) * 3;
+    }
+
+    public static int CustomerOrderMargin(CustomerOrderType orderType)
+    {
+        switch (orderType)
+        {
+            case CustomerOrderType.Repair: return 22;
+            case CustomerOrderType.SwapParts: return 16;
+            case CustomerOrderType.BuyParts: return 12;
+            default: return 0;
+        }
+    }
+
+    public static int CustomerPayout(CustomerOrderType orderType, string requestedPartId, int day)
+    {
+        if (orderType == CustomerOrderType.SketchyHelp) return 0;
+        day = ClampDay(day);
+        return PartBuyPrice(requestedPartId) + CustomerOrderMargin(orderType) + day * 3;
+    }
+
+    public static bool OrderFulfillmentIsProfitable(CustomerOrderType orderType, string requestedPartId, int day)
+    {
+        if (orderType == CustomerOrderType.SketchyHelp) return true;
+        return CustomerPayout(orderType, requestedPartId, day) > PartBuyPrice(requestedPartId);
+    }
+
+    public static bool CanDeclineRegularCustomer(bool sketchy)
+    {
+        return !sketchy;
+    }
+
+    public static int ReloadingPackPrice(ReloadingComponent component)
+    {
+        switch (component)
+        {
+            case ReloadingComponent.Brass: return 12;
+            case ReloadingComponent.Powder: return 10;
+            case ReloadingComponent.Primers: return 10;
+            case ReloadingComponent.Bullets: return 14;
+            default: return 12;
+        }
+    }
+
+    public static int AffordableEmployees(int cash, int hiredEmployees, int wagePerDay)
+    {
+        if (hiredEmployees <= 0) return 0;
+        if (wagePerDay <= 0) return hiredEmployees;
+        if (cash <= 0) return 0;
+        int canPay = cash / wagePerDay;
+        return canPay < hiredEmployees ? canPay : hiredEmployees;
+    }
+
+    public static int WageBill(int employees, int wagePerDay)
+    {
+        if (employees <= 0 || wagePerDay <= 0) return 0;
+        return employees * wagePerDay;
+    }
+
+    public static bool CountsAsLivingEnemy(bool exists, bool isDead)
+    {
+        return exists && !isDead;
+    }
+
+    public static bool ShouldSpawnTankZombie(int night, int remainingToSpawn)
+    {
+        night = ClampDay(night);
+        if (night < TankZombieFirstNight) return false;
+        int interval = night >= 20 ? 5 : 8;
+        return remainingToSpawn > 0 && remainingToSpawn % interval == 0;
+    }
+
+    public static float NightSpawnInterval(int night)
+    {
+        night = ClampDay(night);
+        return night >= FinalNight ? Night30SpawnInterval : DefaultNightSpawnInterval;
+    }
+
+    public static float ZombieAttackDamage(int night)
+    {
+        night = ClampDay(night);
+        float t = (night - 1) / 29f;
+        return 15f + t * 10f;
+    }
+
+    public static float ZombieMaxHealth(int night, bool tank)
+    {
+        night = ClampDay(night);
+        if (tank) return 180f + (night - 1) * 8f;
+        return 50f + (night - 1) * 2.5f;
+    }
+
+    public static float ZombieArmorRating(int night, bool tank)
+    {
+        night = ClampDay(night);
+        if (!tank) return 0f;
+        return 20f + (night - TankZombieFirstNight) * 1.5f;
+    }
+
+    public static string PlaceholderResourcePath(string meshName)
+    {
+        return "Gunsmith/Placeholders/" + meshName;
+    }
 }
 
 public enum EnumsAmmoTypeForCost

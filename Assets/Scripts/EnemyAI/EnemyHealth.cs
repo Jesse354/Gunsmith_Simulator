@@ -10,17 +10,27 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     public float penResist = 15f;
     public float armorRating = 0f;
+    public bool IsDead { get; private set; }
 
     private void Awake()
     {
         currentHealth = maxHealth;
         zombieAI = GetComponent<ZombieAI>();
         ragdoll = GetComponent<RagdollController>();
+        IsDead = false;
+    }
+
+    public void Configure(float health, float armor)
+    {
+        maxHealth = Mathf.Max(1f, health);
+        currentHealth = maxHealth;
+        armorRating = Mathf.Max(0f, armor);
+        IsDead = false;
     }
 
     public void TakeDamage(DamageInfo info)
     {
-        if (currentHealth <= 0f) return; // already dead, ignore further hits
+        if (IsDead || currentHealth <= 0f) return;
 
         float finalDamage = ArmorDamageCalculator.ApplyArmor(info, armorRating);
         Debug.Log($"{name} took {finalDamage} damage (raw {info.damage}, armor {armorRating}, AP {info.armorPen}%, status {info.statusInflicted})");
@@ -40,6 +50,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     private void Die()
     {
+        if (IsDead) return;
+        IsDead = true;
+        currentHealth = 0f;
+
         if (zombieAI != null)
         {
             zombieAI.Die();
@@ -58,7 +72,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         for (int i = 0; i < 3; i++)
         {
             yield return new WaitForSeconds(0.5f);
-            if (currentHealth <= 0f) yield break;
+            if (IsDead || currentHealth <= 0f) yield break;
 
             currentHealth -= tickDamage;
             Debug.Log($"{name} burned for {tickDamage} damage");

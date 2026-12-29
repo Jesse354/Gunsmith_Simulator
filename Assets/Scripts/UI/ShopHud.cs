@@ -15,6 +15,7 @@ public class ShopHud : MonoBehaviour
     private float toastUntil;
     private GameObject endPanel;
     private Text endText;
+    private bool endScreenVisible;
 
     private void Awake()
     {
@@ -29,9 +30,16 @@ public class ShopHud : MonoBehaviour
         if (gm != null && statusText != null)
         {
             string stone = gm.Stone != null && gm.Stone.held ? " | Stone" : "";
+            string defense = "";
+            DefensePlacer placer = FindFirstObjectByType<DefensePlacer>();
+            if (placer != null)
+            {
+                defense = "\nDefense G: " + (placer.placing ? "ON" : "OFF") +
+                          "  Active " + placer.selected + "  [5-8]";
+            }
             statusText.text = "Day " + gm.Day + "/30  $" + gm.Cash + "  " + gm.Phase + stone +
                               "\nPresses " + gm.OwnedAmmoPresses + "  Employees " + gm.HiredEmployees +
-                              "  Rack " + gm.CountRackGuns() + "/3";
+                              "  Rack " + gm.CountRackGuns() + "/3" + defense;
         }
 
         if (stoneText != null)
@@ -45,10 +53,19 @@ public class ShopHud : MonoBehaviour
             toastText.text = "";
 
         if (gm != null && (gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat))
-            ShowEnd(gm.Phase);
+        {
+            if (!endScreenVisible) ShowEnd(gm.Phase);
+        }
+        else if (endScreenVisible)
+        {
+            HideEndScreen();
+        }
 
         if (Input.GetKeyDown(KeyCode.Escape) && UiOpen)
+        {
+            CloseAllStationUis();
             SetUiOpen(false);
+        }
     }
 
     public static void SetUiOpen(bool open)
@@ -76,17 +93,65 @@ public class ShopHud : MonoBehaviour
         if (promptText != null) promptText.text = text ?? "";
     }
 
+    public void HideEndScreen()
+    {
+        endScreenVisible = false;
+        if (endPanel != null) endPanel.SetActive(false);
+        if (GunsmithGameManager.Instance == null ||
+            (GunsmithGameManager.Instance.Phase != GamePhase.Victory &&
+             GunsmithGameManager.Instance.Phase != GamePhase.Defeat))
+            SetUiOpen(false);
+    }
+
+    public static void CloseAllStationUis()
+    {
+        CloseUi<WeaponsBenchUI>();
+        CloseUi<ComputerTerminalUI>();
+        CloseUi<ResearchStationUI>();
+        CloseUi<AmmoPressUI>();
+        CloseUi<GunRackUI>();
+        CloseUi<CustomerOrderUI>();
+    }
+
+    private static void CloseUi<T>() where T : MonoBehaviour
+    {
+        T ui = FindFirstObjectByType<T>();
+        if (ui == null) return;
+        WeaponsBenchUI bench = ui as WeaponsBenchUI;
+        if (bench != null) { bench.Close(); return; }
+        ComputerTerminalUI pc = ui as ComputerTerminalUI;
+        if (pc != null) { pc.Close(); return; }
+        ResearchStationUI research = ui as ResearchStationUI;
+        if (research != null) { research.Close(); return; }
+        AmmoPressUI press = ui as AmmoPressUI;
+        if (press != null) { press.Close(); return; }
+        GunRackUI rack = ui as GunRackUI;
+        if (rack != null) { rack.Close(); return; }
+        CustomerOrderUI order = ui as CustomerOrderUI;
+        if (order != null) order.Close();
+    }
+
     private void ShowEnd(GamePhase phase)
     {
         if (endPanel == null) return;
+        CloseAllStationUis();
         endPanel.SetActive(true);
+        endScreenVisible = true;
         SetUiOpen(true);
         if (endText != null)
         {
             endText.text = phase == GamePhase.Victory
-                ? "VICTORY\nYou survived Night 30."
-                : "RUN OVER\nThe shop resets to Day 1.";
+                ? "VICTORY\nYou survived Night 30.\nPress Restart or Enter to start a new run."
+                : "RUN OVER\nThe shop fell. Press Restart or Enter to try again from Day 1.";
         }
+    }
+
+    private void RestartRun()
+    {
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm == null) return;
+        HideEndScreen();
+        gm.RestartFromEndScreen();
     }
 
     private void BuildHud()
@@ -100,7 +165,7 @@ public class ShopHud : MonoBehaviour
         srt.anchorMax = new Vector2(0f, 1f);
         srt.pivot = new Vector2(0f, 1f);
         srt.anchoredPosition = new Vector2(24f, -18f);
-        srt.sizeDelta = new Vector2(700f, 80f);
+        srt.sizeDelta = new Vector2(780f, 110f);
 
         promptText = UiFactory.CreateText(canvas.transform, "Prompt", "", 24, TextAnchor.LowerCenter);
         RectTransform prt = promptText.rectTransform;
@@ -127,9 +192,21 @@ public class ShopHud : MonoBehaviour
         rrt.sizeDelta = new Vector2(420f, 70f);
         stoneText.gameObject.SetActive(false);
 
-        endPanel = UiFactory.CreatePanel(canvas.transform, "EndPanel", new Vector2(640f, 280f));
-        endText = UiFactory.CreateText(endPanel.transform, "EndText", "", 32, TextAnchor.MiddleCenter);
-        UiFactory.Stretch(endText.rectTransform);
+        endPanel = UiFactory.CreatePanel(canvas.transform, "EndPanel", new Vector2(680f, 320f));
+        endText = UiFactory.CreateText(endPanel.transform, "EndText", "", 28, TextAnchor.UpperCenter);
+        RectTransform ert = endText.rectTransform;
+        ert.anchorMin = new Vector2(0f, 0.35f);
+        ert.anchorMax = new Vector2(1f, 1f);
+        ert.offsetMin = new Vector2(24f, 0f);
+        ert.offsetMax = new Vector2(-24f, -24f);
+
+        Button restart = UiFactory.CreateButton(endPanel.transform, "Restart", new Vector2(200f, 44f));
+        RectTransform rrtb = restart.GetComponent<RectTransform>();
+        rrtb.anchorMin = new Vector2(0.5f, 0f);
+        rrtb.anchorMax = new Vector2(0.5f, 0f);
+        rrtb.pivot = new Vector2(0.5f, 0f);
+        rrtb.anchoredPosition = new Vector2(0f, 28f);
+        restart.onClick.AddListener(RestartRun);
         endPanel.SetActive(false);
     }
 
