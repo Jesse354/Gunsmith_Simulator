@@ -172,6 +172,9 @@ public static class DemoArtUiTests
         string viewmodel = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapons/CombatViewmodel.cs"));
         AssertTrue(viewmodel.IndexOf("MaterialPropertyBlock", StringComparison.Ordinal) >= 0, "hit flash uses a shared property block");
         AssertTrue(viewmodel.IndexOf("renderer.material", StringComparison.Ordinal) < 0, "hit flash does not instance renderer materials");
+        AssertTrue(viewmodel.IndexOf("GetCachedRenderers", StringComparison.Ordinal) >= 0, "hit flash caches enemy renderers");
+        AssertTrue(viewmodel.IndexOf("enemyRenderers.Remove(enemy)", StringComparison.Ordinal) >= 0, "killed enemies drop out of the renderer cache");
+        AssertTrue(viewmodel.IndexOf("ClearRendererCache", StringComparison.Ordinal) >= 0, "renderer cache clears on disable/destroy");
         AssertTrue(viewmodel.IndexOf("ViewmodelLayer = 8", StringComparison.Ordinal) >= 0, "viewmodel uses named layer 8");
 
         string tags = File.ReadAllText(Path.Combine(root, "ProjectSettings/TagManager.asset"));

@@ -24,6 +24,8 @@ public class CombatViewmodel : MonoBehaviour
     private bool subscribedEnemyEvents;
     private Attack cachedAttack;
     private MaterialPropertyBlock flashBlock;
+    private readonly Dictionary<EnemyHealth, Renderer[]> enemyRenderers = new Dictionary<EnemyHealth, Renderer[]>();
+    private readonly List<EnemyHealth> staleEnemyKeys = new List<EnemyHealth>();
 
     private class Spark
     {
@@ -56,11 +58,13 @@ public class CombatViewmodel : MonoBehaviour
     private void OnDisable()
     {
         UnsubscribeEnemyEvents();
+        ClearRendererCache();
     }
 
     private void OnDestroy()
     {
         UnsubscribeEnemyEvents();
+        ClearRendererCache();
     }
 
     private void LateUpdate()
@@ -85,6 +89,7 @@ public class CombatViewmodel : MonoBehaviour
 
         UpdateSparks();
         UpdateFlashes();
+        PruneRendererCache();
     }
 
     public static void NotifyFired()
@@ -131,7 +136,11 @@ public class CombatViewmodel : MonoBehaviour
 
     private void OnEnemyKilled(EnemyHealth enemy)
     {
-        if (enemy != null) FlashEnemy(enemy);
+        if (enemy != null)
+        {
+            FlashEnemy(enemy);
+            enemyRenderers.Remove(enemy);
+        }
         PlaceholderAudio.PlayHitConfirm(true);
         PlaceholderAudio.PlayZombieDie();
     }
@@ -275,7 +284,8 @@ public class CombatViewmodel : MonoBehaviour
 
     private void FlashEnemy(EnemyHealth enemy)
     {
-        Renderer[] renderers = enemy.GetComponentsInChildren<Renderer>();
+        Renderer[] renderers = GetCachedRenderers(enemy);
+        if (renderers == null) return;
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer renderer = renderers[i];
@@ -297,6 +307,34 @@ public class CombatViewmodel : MonoBehaviour
             renderer.SetPropertyBlock(flashBlock);
             existing.until = Time.time + RunRules.ZombieHitFlashSeconds;
         }
+    }
+
+    private Renderer[] GetCachedRenderers(EnemyHealth enemy)
+    {
+        if (enemy == null) return null;
+        Renderer[] cached;
+        if (enemyRenderers.TryGetValue(enemy, out cached) && cached != null)
+            return cached;
+        cached = enemy.GetComponentsInChildren<Renderer>();
+        enemyRenderers[enemy] = cached;
+        return cached;
+    }
+
+    private void PruneRendererCache()
+    {
+        staleEnemyKeys.Clear();
+        foreach (var kv in enemyRenderers)
+        {
+            if (kv.Key == null) staleEnemyKeys.Add(kv.Key);
+        }
+        for (int i = 0; i < staleEnemyKeys.Count; i++)
+            enemyRenderers.Remove(staleEnemyKeys[i]);
+    }
+
+    private void ClearRendererCache()
+    {
+        enemyRenderers.Clear();
+        staleEnemyKeys.Clear();
     }
 
     private void UpdateFlashes()
