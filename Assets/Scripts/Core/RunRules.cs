@@ -481,6 +481,18 @@ public static class RunRules
         return !benchHasActiveOrder;
     }
 
+    public static bool BenchJobActionsAllowed(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
+    public static bool DefensePlacementInputAllowed(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
+    public const int DefensePreviewLayer = 0;
+    public const int ViewmodelLayer = 8;
     public const float DefensePlaceRange = 12f;
     public const float DefenseKeyRotateDegrees = 15f;
     public const float DefenseScrollRotateDegrees = 90f;

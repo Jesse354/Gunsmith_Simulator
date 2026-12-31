@@ -79,6 +79,8 @@ public class WeaponsBenchUI : MonoBehaviour
 
     private void CompleteActiveJob()
     {
+        if (!RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay()))
+            return;
         if (bench == null || bench.ActiveOrder == null) return;
         CustomerDirector director = FindFirstObjectByType<CustomerDirector>();
         ShopOrder order = bench.ActiveOrder;

@@ -31,6 +31,20 @@ public static class GammaBenchPlacementTests
         AssertEqual(15f, RunRules.DefenseKeyRotateDegrees, 0.001f, "Q/Z rotate the preview 15 degrees");
         AssertEqual(12f, RunRules.DefensePlaceRange, 0.001f, "placement preview uses the existing 12m range");
         AssertTrue(RunRules.ControlsPanelText.IndexOf("Q / Z or Scroll — Rotate defense (Yard Prep)", StringComparison.Ordinal) >= 0, "Epsilon controls copy still lists Q/Z/scroll rotate");
+
+        RunRules.SessionHasStartedPlay = false;
+        RunRules.PendingShowMainMenu = false;
+        AssertTrue(RunRules.MainMenuHoldsGameplay(), "launch menu holds gameplay");
+        AssertTrue(!RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay()), "Accept/Complete stay blocked while the main menu holds");
+        AssertTrue(!RunRules.DefensePlacementInputAllowed(RunRules.MainMenuHoldsGameplay()), "placement stays blocked while the main menu holds");
+        RunRules.MarkPlaySessionStarted();
+        AssertTrue(RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay()), "Play releases bench job actions");
+        AssertTrue(RunRules.DefensePlacementInputAllowed(RunRules.MainMenuHoldsGameplay()), "Play releases placement input");
+        RunRules.SessionHasStartedPlay = false;
+        RunRules.PendingShowMainMenu = false;
+
+        AssertEqual(0, RunRules.DefensePreviewLayer, "preview uses the default camera layer");
+        AssertTrue(RunRules.DefensePreviewLayer != RunRules.ViewmodelLayer, "preview is not on the Viewmodel layer");
     }
 
     private static void TestSourceCatches()
@@ -58,6 +72,7 @@ public static class GammaBenchPlacementTests
         AssertTrue(director.IndexOf("OrderPoolIncludesPart", StringComparison.Ordinal) >= 0, "demo starter order pool stays in place");
         AssertTrue(director.IndexOf("AbandonAcceptedJobAtClose", StringComparison.Ordinal) >= 0, "an unfinished accepted job is declined at day close");
         AssertTrue(director.IndexOf("DeclineCurrentOrder", StringComparison.Ordinal) >= 0, "day-close abandon uses the existing decline path");
+        AssertTrue(director.IndexOf("CustomerDirectorMayProgress", StringComparison.Ordinal) >= 0, "CustomerDirector menu gate is preserved");
 
         string placer = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/DefensePlacer.cs"));
         AssertTrue(placer.IndexOf("Physics.CheckBox", StringComparison.Ordinal) >= 0, "placement preview uses CheckBox overlap");
@@ -69,6 +84,11 @@ public static class GammaBenchPlacementTests
         AssertTrue(placer.IndexOf("SpawnDefense(selected, point, yaw, null)", StringComparison.Ordinal) >= 0, "placement passes yaw through to spawn");
         AssertTrue(placer.IndexOf("ClearPlacementMode", StringComparison.Ordinal) >= 0, "clearing placement still exists");
         AssertTrue(placer.IndexOf("DestroyPreview", StringComparison.Ordinal) >= 0, "preview objects are destroyed when placement ends");
+        AssertTrue(placer.IndexOf("DefensePreviewLayer", StringComparison.Ordinal) >= 0, "preview is assigned a camera-visible layer");
+        AssertTrue(placer.IndexOf("ViewmodelLayer", StringComparison.Ordinal) < 0, "preview is not placed on the Viewmodel layer");
+        AssertTrue(placer.IndexOf("DefensePlacementInputAllowed", StringComparison.Ordinal) >= 0, "placement respects the main-menu hold");
+        AssertTrue(orderUi.IndexOf("BenchJobActionsAllowed", StringComparison.Ordinal) >= 0, "Accept Job respects the main-menu hold");
+        AssertTrue(benchUi.IndexOf("BenchJobActionsAllowed", StringComparison.Ordinal) >= 0, "Complete Job respects the main-menu hold");
 
         string bell = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Shop/StartNightBell.cs"));
         AssertTrue(bell.IndexOf("Head out the Back Door to start Yard Prep.", StringComparison.Ordinal) >= 0, "demo-tuning bell prompt is preserved");
@@ -102,6 +122,13 @@ public static class GammaBenchPlacementTests
         if (condition) return;
         failures++;
         Console.WriteLine("ASSERT TRUE failed: " + message);
+    }
+
+    private static void AssertEqual(int expected, int actual, string message)
+    {
+        if (expected == actual) return;
+        failures++;
+        Console.WriteLine("ASSERT EQUAL failed: " + message + " expected " + expected + " got " + actual);
     }
 
     private static void AssertEqual(float expected, float actual, float epsilon, string message)

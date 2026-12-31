@@ -109,6 +109,7 @@ public class WeaponsBench : MonoBehaviour, IInteractable
 
     public bool TryAcceptCustomerOrder(ShopOrder order)
     {
+        if (!RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay())) return false;
         if (order == null || order.sketchy) return false;
         if (!RunRules.CustomerOrderUsesBench(order.orderType)) return false;
         if (!RunRules.CanAcceptBenchJob(ActiveOrder != null)) return false;

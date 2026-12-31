@@ -162,6 +162,8 @@ public class CustomerOrderUI : MonoBehaviour
 
     private void AcceptJob(WeaponsBench bench, ShopOrder order)
     {
+        if (!RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay()))
+            return;
         if (bench.ActiveOrder != null)
         {
             ShopHud.ShowToast(bench.ActiveOrder == order

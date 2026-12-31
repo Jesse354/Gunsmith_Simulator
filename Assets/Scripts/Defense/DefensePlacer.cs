@@ -23,6 +23,16 @@ public class DefensePlacer : MonoBehaviour
 
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
+        if (!RunRules.DefensePlacementInputAllowed(RunRules.MainMenuHoldsGameplay()))
+        {
+            if (placing)
+            {
+                placing = false;
+                if (Input.GetMouseButton(0)) SuppressFireUntilMouseUp = true;
+            }
+            DestroyPreview();
+            return;
+        }
         if (!RunRules.CanPlaceDefenses(gm.Phase))
         {
             if (placing)
@@ -107,6 +117,8 @@ public class DefensePlacer : MonoBehaviour
 
     public bool TryPlace(Vector3 point)
     {
+        if (!RunRules.DefensePlacementInputAllowed(RunRules.MainMenuHoldsGameplay()))
+            return false;
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null || !gm.ConsumeOwnedDefense(selected))
         {
@@ -220,6 +232,7 @@ public class DefensePlacer : MonoBehaviour
         bool cylinder = selected == DefenseKind.SpikeTrap || selected == DefenseKind.Mine;
         preview = GameObject.CreatePrimitive(cylinder ? PrimitiveType.Cylinder : PrimitiveType.Cube);
         preview.name = "DefensePreview";
+        preview.layer = RunRules.DefensePreviewLayer;
         previewKind = selected;
         preview.transform.localScale = DefenseScale(selected);
 
