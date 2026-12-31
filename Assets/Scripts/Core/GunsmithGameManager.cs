@@ -39,6 +39,7 @@ public class GunsmithGameManager : MonoBehaviour
     private bool wagesPaidToday;
     private bool pendingRestoreApplied;
     private int equippedRackSlot = -1;
+    private bool closingAfterHours;
 
     private void Awake()
     {
@@ -152,6 +153,11 @@ public class GunsmithGameManager : MonoBehaviour
 
     public void EnterAfterHours()
     {
+        if (closingAfterHours) return;
+        closingAfterHours = true;
+        CustomerDirector director = FindFirstObjectByType<CustomerDirector>();
+        if (director != null) director.CloseDay();
+        closingAfterHours = false;
         if (Phase != GamePhase.DayShift) return;
         SetPhase(GamePhase.AfterHours);
         Notify();

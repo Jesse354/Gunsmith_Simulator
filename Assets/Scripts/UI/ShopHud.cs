@@ -104,7 +104,8 @@ public class ShopHud : MonoBehaviour
             if (placer != null)
             {
                 defense = "\nDefense G: " + (placer.placing ? "ON" : "OFF") +
-                          "  Active " + placer.selected + "  [5-8]";
+                          "  Active " + placer.selected + "  [5-8]" +
+                          (placer.placing ? "  Q/Z/scroll rotate" : "");
             }
             statusText.text = "Day " + gm.Day + "/" + RunRules.TotalNights + "  $" + gm.Cash + "  " + RunRules.DisplayPhaseName(gm.Phase) + stone +
                               "\nPresses " + gm.OwnedAmmoPresses + "  Employees " + gm.HiredEmployees +

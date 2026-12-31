@@ -37,6 +37,7 @@ public class CustomerOrderUI : MonoBehaviour
     private void Refresh()
     {
         CustomerDirector director = FindFirstObjectByType<CustomerDirector>();
+        WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
         ShopOrder order = director != null ? director.CurrentOrder : null;
         if (order == null)
         {
@@ -48,12 +49,25 @@ public class CustomerOrderUI : MonoBehaviour
             return;
         }
 
+        bool benchJob = IsBenchJob(order);
+        bool accepted = bench != null && bench.ActiveOrder == order;
         body.text = order.customerName + "\n" + order.dialogue +
                     (order.sketchy ? "" : "\nNeed: " + order.requestedPartId + "\nPayout: $" + order.payout);
+        if (accepted)
+            body.text += "\nAccepted — finish at the bench.";
+        else if (benchJob && bench != null && bench.ActiveOrder != null)
+            body.text += "\nFinish the current bench job first.";
+
         fulfill.gameObject.SetActive(!order.sketchy);
         decline.gameObject.SetActive(!order.sketchy);
         help.gameObject.SetActive(order.sketchy);
         refuse.gameObject.SetActive(order.sketchy);
+
+        if (!order.sketchy)
+        {
+            SetButtonLabel(fulfill, benchJob ? "Accept Job" : "Fulfill Order");
+            fulfill.interactable = !benchJob || (!accepted && (bench == null || bench.ActiveOrder == null));
+        }
     }
 
     private void Build()
@@ -67,11 +81,11 @@ public class CustomerOrderUI : MonoBehaviour
         brt.anchorMax = new Vector2(1f, 1f);
         brt.pivot = new Vector2(0.5f, 1f);
         brt.anchoredPosition = new Vector2(0f, -20f);
-        brt.sizeDelta = new Vector2(-40f, 180f);
+        brt.sizeDelta = new Vector2(-40f, 210f);
 
         fulfill = UiFactory.CreateButton(panel.transform, "Fulfill Order", new Vector2(200f, 40f));
         Place(fulfill, 20f);
-        fulfill.onClick.AddListener(Fulfill);
+        fulfill.onClick.AddListener(OnPrimary);
 
         decline = UiFactory.CreateButton(panel.transform, "Decline / Turn Away", new Vector2(220f, 40f));
         Place(decline, 232f);
@@ -122,12 +136,20 @@ public class CustomerOrderUI : MonoBehaviour
         rt.anchoredPosition = new Vector2(x, 20f);
     }
 
-    private void Fulfill()
+    private void OnPrimary()
     {
         CustomerDirector director = FindFirstObjectByType<CustomerDirector>();
         WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
         if (director == null || bench == null || director.CurrentOrder == null) return;
-        if (bench.FulfillCustomerOrder(director.CurrentOrder))
+
+        ShopOrder order = director.CurrentOrder;
+        if (IsBenchJob(order))
+        {
+            AcceptJob(bench, order);
+            return;
+        }
+
+        if (bench.FulfillCustomerOrder(order))
         {
             director.CompleteCurrentOrder();
             Close();
@@ -136,5 +158,40 @@ public class CustomerOrderUI : MonoBehaviour
         {
             ShopHud.ShowToast("Need the blueprint and a stock part, or Decline / Turn Away.");
         }
+    }
+
+    private void AcceptJob(WeaponsBench bench, ShopOrder order)
+    {
+        if (!RunRules.BenchJobActionsAllowed(RunRules.MainMenuHoldsGameplay()))
+            return;
+        if (bench.ActiveOrder != null)
+        {
+            ShopHud.ShowToast(bench.ActiveOrder == order
+                ? "Job already accepted. Finish it at the bench."
+                : "Finish the current bench job first.");
+            Refresh();
+            return;
+        }
+
+        if (!bench.TryAcceptCustomerOrder(order))
+        {
+            ShopHud.ShowToast("Could not accept that job.");
+            return;
+        }
+
+        ShopHud.ShowToast("Job accepted. Finish it at the bench.");
+        Close();
+    }
+
+    private static bool IsBenchJob(ShopOrder order)
+    {
+        return order != null && RunRules.CustomerOrderUsesBench(order.orderType);
+    }
+
+    private static void SetButtonLabel(Button button, string label)
+    {
+        if (button == null) return;
+        Text text = button.GetComponentInChildren<Text>();
+        if (text != null) text.text = label;
     }
 }
