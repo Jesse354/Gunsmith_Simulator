@@ -99,6 +99,10 @@ public class Attack : MonoBehaviour
         {
             TryFire();
         }
+        else if (Input.GetKeyDown(KeyCode.Mouse0) && currentMagLevel == 0 && currentWeapon != null && (playerHealth == null || !playerHealth.IsDead))
+        {
+            CombatViewmodel.NotifyDryFire();
+        }
     }
 
     private void TryFire()
@@ -198,6 +202,7 @@ public class Attack : MonoBehaviour
                     overPenetration.Penetration(hit.point, finalDirection, stats, hitTarget, remainingRange);
                 }
                 lastHitPoint = hit.point;
+                CombatViewmodel.NotifyImpact(hit.point);
             }
             else
             {
@@ -209,6 +214,8 @@ public class Attack : MonoBehaviour
         {
             recoil.ApplyRecoil(vertRecoil, horizRecoil);
         }
+        if (!isMeleeAttack)
+            CombatViewmodel.NotifyFired();
         if (currentWeapon != null && currentWeapon.currentAmmoInMag >= 1)
         {
             currentWeapon.currentAmmoInMag--;

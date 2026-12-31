@@ -372,6 +372,7 @@ public class GunsmithGameManager : MonoBehaviour
         if (amount < 0 || Cash < amount) return false;
         Cash -= amount;
         Notify();
+        PlaceholderAudio.PlayCashRegister();
         return true;
     }
 
@@ -379,6 +380,7 @@ public class GunsmithGameManager : MonoBehaviour
     {
         Cash += Mathf.Max(0, amount);
         Notify();
+        if (amount > 0) PlaceholderAudio.PlayCashRegister();
     }
 
     public int GetPartCount(string id)
@@ -539,6 +541,11 @@ public class GunsmithGameManager : MonoBehaviour
         GunRack[slot] = weapon;
         Notify();
         return true;
+    }
+
+    public int EquippedRackSlot
+    {
+        get { return equippedRackSlot; }
     }
 
     public int CountRackGuns()

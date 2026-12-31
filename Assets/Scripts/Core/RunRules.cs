@@ -692,6 +692,130 @@ public static class RunRules
     {
         return "Gunsmith/Placeholders/" + meshName;
     }
+
+    public const float StationLabelHeight = 0.6f;
+    public const float StationLabelHideDistance = 10f;
+    public const float HitmarkerHitSeconds = 0.12f;
+    public const float HitmarkerKillSeconds = 0.18f;
+    public const float DamageFlashSeconds = 0.2f;
+    public const float ViewmodelRecoilSeconds = 0.12f;
+    public const float MuzzleFlashSeconds = 0.05f;
+    public const float HitSparkSeconds = 0.15f;
+    public const float ZombieHitFlashSeconds = 0.08f;
+    public const float PlaceholderSfxVolume = 0.65f;
+    public const string StartNightBellLabel = "Start Night Bell";
+    public const string YardPrepPhasePill = "YARD PREP — Place defenses [G] · Ring the Start Night Bell";
+    public const string ControlsPanelText =
+        "WASD — Move\n" +
+        "Mouse — Look\n" +
+        "E — Use station\n" +
+        "Esc — Close UI / Pause\n" +
+        "1–3 — Switch rack guns\n" +
+        "LMB — Fire · R — Reload · T — Cycle ammo type\n" +
+        "G — Toggle defense placement · 5–8 — Pick defense\n" +
+        "Q / Z or Scroll — Rotate defense (Yard Prep)";
+
+    public static bool SessionHasStartedPlay;
+    public static bool PendingShowMainMenu;
+
+    public static bool ShouldShowMainMenuOnLaunch()
+    {
+        return !SessionHasStartedPlay || PendingShowMainMenu;
+    }
+
+    public static void MarkPlaySessionStarted()
+    {
+        SessionHasStartedPlay = true;
+        PendingShowMainMenu = false;
+    }
+
+    public static void MarkReturnToMainMenu()
+    {
+        SessionHasStartedPlay = false;
+        PendingShowMainMenu = true;
+    }
+
+    public static EscapeMenuAction ResolveEscape(bool pauseVisible, bool stationUiOpen, bool victoryOrDefeat, bool mainMenuVisible)
+    {
+        if (mainMenuVisible) return EscapeMenuAction.None;
+        if (pauseVisible) return EscapeMenuAction.ClosePause;
+        if (stationUiOpen) return EscapeMenuAction.CloseStationUi;
+        if (!victoryOrDefeat) return EscapeMenuAction.OpenPause;
+        return EscapeMenuAction.None;
+    }
+
+    public static float TimeScaleAfterRestartOrMainMenu()
+    {
+        return PauseTimeScale(false);
+    }
+
+    public static bool CrosshairVisible(bool uiOpen, bool combatCapable)
+    {
+        return !uiOpen && combatCapable;
+    }
+
+    public static bool CombatHudCapable(bool gunEquipped, bool playerDead, bool menuOrEndOpen)
+    {
+        return gunEquipped && !playerDead && !menuOrEndOpen;
+    }
+
+    public static bool StationLabelVisible(float distanceMeters)
+    {
+        return distanceMeters <= StationLabelHideDistance;
+    }
+
+    public static float StationLabelAlpha(float distanceMeters)
+    {
+        if (distanceMeters >= StationLabelHideDistance) return 0f;
+        if (distanceMeters <= StationLabelHideDistance * 0.7f) return 1f;
+        float t = (StationLabelHideDistance - distanceMeters) / (StationLabelHideDistance * 0.3f);
+        if (t < 0f) return 0f;
+        if (t > 1f) return 1f;
+        return t;
+    }
+
+    public static string PhasePillText(GamePhase phase, int night, int totalNights, int waveNumber, int waveCount, int zombiesLeft)
+    {
+        if (phase == GamePhase.YardPrep) return YardPrepPhasePill;
+        if (phase != GamePhase.NightDefense) return "";
+        if (waveNumber <= 0) return "";
+        if (waveCount < 1) waveCount = 1;
+        if (zombiesLeft < 0) zombiesLeft = 0;
+        return "Night " + night + "/" + totalNights + " · Wave " + waveNumber + "/" + waveCount + " · Zombies Left: " + zombiesLeft;
+    }
+
+    public static string AmmoBadgeLabel(EnumsAmmoTypeForCost ammoType)
+    {
+        switch (ammoType)
+        {
+            case EnumsAmmoTypeForCost.HollowPoint: return "HP";
+            case EnumsAmmoTypeForCost.AP: return "AP";
+            case EnumsAmmoTypeForCost.Incendiary: return "INC";
+            default: return "FMJ";
+        }
+    }
+
+    public static string WeaponCardSlotLine(int slotNumber, string weaponName)
+    {
+        if (slotNumber < 1) slotNumber = 1;
+        if (string.IsNullOrEmpty(weaponName)) weaponName = "Weapon";
+        return "Slot " + slotNumber + " · " + weaponName;
+    }
+
+    public static string HpLabel(int current, int max)
+    {
+        if (max < 1) max = 1;
+        if (current < 0) current = 0;
+        return "HP " + current + " / " + max;
+    }
+}
+
+public enum EscapeMenuAction
+{
+    None,
+    ClosePause,
+    CloseStationUi,
+    OpenPause
 }
 
 public class WaveSpawn

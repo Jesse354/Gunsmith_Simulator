@@ -33,6 +33,7 @@ public class StartNightBell : MonoBehaviour, IInteractable
         if (spawner != null)
             spawner.BeginNight(gm.Day);
 
+        PlaceholderAudio.PlayNightHorn();
         ShopHud.ShowToast("Night " + gm.Day + " — hold the yard.");
     }
 }
