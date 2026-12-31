@@ -64,7 +64,7 @@ public class GunsmithGameManager : MonoBehaviour
         {
             BeginMorning(false);
         }
-        else
+        else if (!RunRules.MainMenuHoldsGameplay())
         {
             StartNewRun();
         }
@@ -175,6 +175,7 @@ public class GunsmithGameManager : MonoBehaviour
         EquipRackSlot(firstSlot);
         EnsurePlayerInYardForNight();
         SetPhase(GamePhase.NightDefense);
+        DemoNightQa.BeginNight(Day);
         Notify();
         return true;
     }
@@ -204,6 +205,7 @@ public class GunsmithGameManager : MonoBehaviour
     public void NotifyNightSurvived()
     {
         if (Phase != GamePhase.NightDefense) return;
+        DemoNightQa.EndNight();
         if (RunRules.IsVictoryNight(Day))
         {
             SetPhase(GamePhase.Victory);
@@ -221,9 +223,11 @@ public class GunsmithGameManager : MonoBehaviour
     {
         if (Phase == GamePhase.Victory || Phase == GamePhase.Defeat) return;
         Debug.Log("Night failed: " + reason);
+        DemoNightQa.EndNight();
 
         if (RunRules.CanUseStone(Stone.held, Stone.receivedDay, Day) && MorningSnapshot != null)
         {
+            ShopHud.ShowToast("The stone spends itself. This morning returns.");
             Stone.held = false;
             RunSnapshot rewind = MorningSnapshot.Clone();
             rewind.stone.held = false;
@@ -236,6 +240,8 @@ public class GunsmithGameManager : MonoBehaviour
             return;
         }
 
+        if (Stone != null && Stone.held)
+            ShopHud.ShowToast("The stone stays cold. It cannot rewind the night you received it.");
         PlaythroughSketchyAppeared = false;
         PendingFullReset = true;
         PendingRestore = null;
@@ -372,6 +378,7 @@ public class GunsmithGameManager : MonoBehaviour
         if (amount < 0 || Cash < amount) return false;
         Cash -= amount;
         Notify();
+        PlaceholderAudio.PlayCashRegister();
         return true;
     }
 
@@ -379,6 +386,7 @@ public class GunsmithGameManager : MonoBehaviour
     {
         Cash += Mathf.Max(0, amount);
         Notify();
+        if (amount > 0) PlaceholderAudio.PlayCashRegister();
     }
 
     public int GetPartCount(string id)
@@ -539,6 +547,11 @@ public class GunsmithGameManager : MonoBehaviour
         GunRack[slot] = weapon;
         Notify();
         return true;
+    }
+
+    public int EquippedRackSlot
+    {
+        get { return equippedRackSlot; }
     }
 
     public int CountRackGuns()

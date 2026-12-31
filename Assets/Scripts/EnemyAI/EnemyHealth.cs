@@ -11,6 +11,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     public float penResist = 15f;
     public float armorRating = 0f;
     public bool IsDead { get; private set; }
+    public DamageSource LastDamageSource { get; private set; }
+
+    public static event System.Action<EnemyHealth, float> Damaged;
+    public static event System.Action<EnemyHealth> Killed;
 
     private void Awake()
     {
@@ -35,7 +39,9 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         float finalDamage = ArmorDamageCalculator.ApplyArmor(info, armorRating);
         Debug.Log($"{name} took {finalDamage} damage (raw {info.damage}, armor {armorRating}, AP {info.armorPen}%, status {info.statusInflicted})");
 
+        LastDamageSource = info.source;
         currentHealth -= finalDamage;
+        RaiseDamaged(finalDamage);
 
         if (info.statusInflicted == Enums.StatusType.Fire && currentHealth > 0f)
         {
@@ -53,6 +59,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (IsDead) return;
         IsDead = true;
         currentHealth = 0f;
+        RaiseKilled();
 
         if (zombieAI != null)
         {
@@ -75,6 +82,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
             if (IsDead || currentHealth <= 0f) yield break;
 
             currentHealth -= tickDamage;
+            RaiseDamaged(tickDamage);
             Debug.Log($"{name} burned for {tickDamage} damage");
             if (currentHealth <= 0f)
             {
@@ -82,5 +90,15 @@ public class EnemyHealth : MonoBehaviour, IDamageable
                 yield break;
             }
         }
+    }
+
+    private void RaiseDamaged(float damageDealt)
+    {
+        if (Damaged != null) Damaged(this, damageDealt);
+    }
+
+    private void RaiseKilled()
+    {
+        if (Killed != null) Killed(this);
     }
 }

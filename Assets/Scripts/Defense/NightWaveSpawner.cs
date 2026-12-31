@@ -16,6 +16,25 @@ public class NightWaveSpawner : MonoBehaviour
     private int spawnIndexInWave;
     private float waveBreakUntil;
 
+    public int CurrentWave
+    {
+        get
+        {
+            if (!running || waves == null || waves.Length == 0) return 0;
+            return waveIndex + 1;
+        }
+    }
+
+    public int WaveCount
+    {
+        get { return waves != null ? waves.Length : 0; }
+    }
+
+    public int ZombiesAlive
+    {
+        get { return CountLivingZombies(); }
+    }
+
     public void BeginNight(int day)
     {
         nightDay = day;
@@ -69,7 +88,7 @@ public class NightWaveSpawner : MonoBehaviour
             {
                 waveIndex += 1;
                 spawnIndexInWave = 0;
-                waveBreakUntil = Time.time + 2.5f;
+                waveBreakUntil = Time.time + RunRules.WaveBreakSeconds();
                 nextSpawn = waveBreakUntil;
                 ShopHud.ShowToast("Wave " + (waveIndex + 1) + " incoming.");
                 return;
@@ -88,7 +107,7 @@ public class NightWaveSpawner : MonoBehaviour
 
     private bool CurrentWaveFullySpawned()
     {
-        WaveSpawn[] wave = CurrentWave();
+        WaveSpawn[] wave = CurrentWaveDefinition();
         if (wave == null) return remainingToSpawn <= 0;
         int needed = 0;
         for (int i = 0; i < wave.Length; i++)
@@ -101,7 +120,7 @@ public class NightWaveSpawner : MonoBehaviour
         return waves != null && waveIndex + 1 < waves.Length;
     }
 
-    private WaveSpawn[] CurrentWave()
+    private WaveSpawn[] CurrentWaveDefinition()
     {
         if (waves == null || waveIndex < 0 || waveIndex >= waves.Length) return null;
         return waves[waveIndex];
@@ -136,7 +155,7 @@ public class NightWaveSpawner : MonoBehaviour
             return tank ? ZombieKind.Tank : ZombieKind.Shambler;
         }
 
-        WaveSpawn[] wave = CurrentWave();
+        WaveSpawn[] wave = CurrentWaveDefinition();
         if (wave == null) return ZombieKind.Shambler;
         int cursor = spawnIndexInWave;
         for (int i = 0; i < wave.Length; i++)

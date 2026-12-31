@@ -99,6 +99,10 @@ public class Attack : MonoBehaviour
         {
             TryFire();
         }
+        else if (Input.GetKeyDown(KeyCode.Mouse0) && currentMagLevel == 0 && currentWeapon != null && (playerHealth == null || !playerHealth.IsDead))
+        {
+            CombatViewmodel.NotifyDryFire();
+        }
     }
 
     private void TryFire()
@@ -154,6 +158,8 @@ public class Attack : MonoBehaviour
 
         if (shootOrigin == null) return;
 
+        if (!isMeleeAttack)
+            DemoNightQa.RecordShot();
         Vector3 recoiledForward = shootOrigin.forward;
 
         for (int i = 0; i < projectileCount; i++)
@@ -186,7 +192,8 @@ public class Attack : MonoBehaviour
                         damage = damage,
                         armorPen = penetration,
                         hitZone = Enums.HitZone.Unspecified,
-                        statusInflicted = status
+                        statusInflicted = status,
+                        source = DamageSource.PlayerWeapon
                     });
                 }
                 string combatType = currentWeapon == null ? "FISTS" : (isMeleeAttack ? "MELEE WEAPON" : "FIREARM");
@@ -198,6 +205,7 @@ public class Attack : MonoBehaviour
                     overPenetration.Penetration(hit.point, finalDirection, stats, hitTarget, remainingRange);
                 }
                 lastHitPoint = hit.point;
+                CombatViewmodel.NotifyImpact(hit.point);
             }
             else
             {
@@ -209,6 +217,8 @@ public class Attack : MonoBehaviour
         {
             recoil.ApplyRecoil(vertRecoil, horizRecoil);
         }
+        if (!isMeleeAttack)
+            CombatViewmodel.NotifyFired();
         if (currentWeapon != null && currentWeapon.currentAmmoInMag >= 1)
         {
             currentWeapon.currentAmmoInMag--;

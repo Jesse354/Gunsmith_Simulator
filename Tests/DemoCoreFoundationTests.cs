@@ -83,14 +83,15 @@ public static class DemoCoreFoundationTests
     {
         RunRules.IsDemoMode = true;
         RunRules.AllowAutoSearInDemo = true;
-        AssertTrue(RunRules.CatalogShouldIncludeAutoSear(true), "AutoSear is listed when the catalog asset exists");
-        AssertTrue(!RunRules.CatalogShouldIncludeAutoSear(false), "missing AutoSear asset stays out of the shop");
+        AssertTrue(!RunRules.CatalogShouldIncludeAutoSear(true, 3), "demo AutoSear stays hidden before Day 4");
+        AssertTrue(RunRules.CatalogShouldIncludeAutoSear(true, 4), "demo AutoSear appears on Day 4");
+        AssertTrue(!RunRules.CatalogShouldIncludeAutoSear(false, 4), "missing AutoSear asset stays out of the shop");
 
         RunRules.AllowAutoSearInDemo = false;
-        AssertTrue(!RunRules.CatalogShouldIncludeAutoSear(true), "demo toggle can hide AutoSear");
+        AssertTrue(!RunRules.CatalogShouldIncludeAutoSear(true, 4), "demo toggle can hide AutoSear");
 
         RunRules.IsDemoMode = false;
-        AssertTrue(RunRules.CatalogShouldIncludeAutoSear(true), "campaign still offers AutoSear when the demo toggle is off");
+        AssertTrue(RunRules.CatalogShouldIncludeAutoSear(true, 1), "campaign still offers AutoSear when the demo toggle is off");
         RunRules.IsDemoMode = true;
         RunRules.AllowAutoSearInDemo = true;
     }
@@ -116,7 +117,7 @@ public static class DemoCoreFoundationTests
         AssertTrue(!RunRules.SketchyCustomerAppearsOnDay(1, false), "Sketchy Customer does not appear on day 1");
 
         WaveSpawn[][] night1 = RunRules.DemoWavesForNight(1);
-        AssertEqual(1, night1.Length, "Night 1 is a single readable wave");
+        AssertEqual(2, night1.Length, "Night 1 is two Shambler waves");
         AssertTrue(RunRules.WaveContainsKind(night1[0], ZombieKind.Shambler), "Night 1 is Shamblers");
         AssertTrue(!RunRules.WaveContainsKind(night1[0], ZombieKind.Sprinter), "Night 1 has no Sprinters");
 
@@ -130,7 +131,7 @@ public static class DemoCoreFoundationTests
         AssertTrue(RunRules.WaveContainsKind(night3[0], ZombieKind.Shambler) && RunRules.WaveContainsKind(night3[0], ZombieKind.Sprinter), "Night 3 mixes Shamblers and Sprinters");
 
         WaveSpawn[][] night4 = RunRules.DemoWavesForNight(4);
-        AssertTrue(RunRules.WaveContainsKind(night4[0], ZombieKind.Bruiser), "Night 4 introduces Armored Bruisers");
+        AssertTrue(night4.Length >= 2 && RunRules.WaveContainsKind(night4[1], ZombieKind.Bruiser), "Night 4 introduces Armored Bruisers");
         AssertTrue(RunRules.ZombieArmorRating(4, ZombieKind.Bruiser) > 0f, "Bruisers are armored for AP / turret showcase");
 
         WaveSpawn[][] night5 = RunRules.DemoWavesForNight(5);

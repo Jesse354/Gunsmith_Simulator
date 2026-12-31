@@ -35,6 +35,7 @@ public class PlayerReload : MonoBehaviour
             return;
         }
 
+        if (ShopHud.IsUiOpen) return;
         if (weapon == null || stats == null || !stats.isComplete) return;
         if (IsInfiniteMagazine(weapon, stats)) return;
 
@@ -60,6 +61,7 @@ public class PlayerReload : MonoBehaviour
         isReloading = true;
         reloadingWeapon = weapon;
         reloadCompleteTime = Time.time + (baseReloadTime / reloadSpeed);
+        PlaceholderAudio.PlayReload();
     }
 
     private void FinishReload(CraftedWeapon weapon, WeaponStats stats)

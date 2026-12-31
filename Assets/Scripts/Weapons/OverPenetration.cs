@@ -59,7 +59,8 @@ public class OverPenetration : MonoBehaviour
                         damage = damage,
                         armorPen = penetration,
                         hitZone = Enums.HitZone.Unspecified,
-                        statusInflicted = status
+                        statusInflicted = status,
+                        source = DamageSource.PlayerWeapon
                     });
                 }
 
@@ -67,6 +68,7 @@ public class OverPenetration : MonoBehaviour
                 lastHitPoint = hit.point;
                 travelDirection = spreadDirection;
                 Debug.Log($"Hit: {hit.collider.name} | Raw damage: {damage} | AP: {penetration}% | Status: {status}");
+                CombatViewmodel.NotifyImpact(hit.point);
             }
             else
             {

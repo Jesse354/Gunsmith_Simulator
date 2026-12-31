@@ -40,7 +40,7 @@ public class CustomerOrderUI : MonoBehaviour
         ShopOrder order = director != null ? director.CurrentOrder : null;
         if (order == null)
         {
-            body.text = "No customer is waiting.";
+            body.text = "No one at the counter.";
             fulfill.gameObject.SetActive(false);
             decline.gameObject.SetActive(false);
             help.gameObject.SetActive(false);

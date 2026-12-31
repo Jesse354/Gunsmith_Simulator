@@ -25,7 +25,7 @@ public class LandMine : MonoBehaviour
         {
             EnemyHealth enemy = hit.GetComponentInParent<EnemyHealth>();
             if (enemy == null || enemy.IsDead || !damaged.Add(enemy)) continue;
-            enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 10f, hitZone = Enums.HitZone.Unspecified });
+            enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 10f, hitZone = Enums.HitZone.Unspecified, source = DamageSource.Defense });
         }
         Destroy(gameObject);
     }

@@ -26,10 +26,26 @@ public static class RunRules
     {
         get { return IsDemoMode ? DemoNights : FinalNight; }
     }
+
+    /// <summary>
+    /// Demo-only player firearm damage scale. Campaign always returns 1.0.
+    /// Jesse can change the 0.4 value after playtesting.
+    /// </summary>
+    public static float DemoPlayerWeaponDamageMultiplier
+    {
+        get { return IsDemoMode ? 0.4f : 1.0f; }
+    }
+
+    public static float ApplyDemoPlayerWeaponDamage(float firearmDamage)
+    {
+        return firearmDamage * DemoPlayerWeaponDamageMultiplier;
+    }
+
+    public const float StarterShop9mmDamageBeforeArmor = 139.5f;
     public const float AmmoPressBatchSeconds = 10f;
     public const int AmmoPressBatchSize = 10;
     public const int EmployeeWagePerDay = 40;
-    public const string StoneTooltip = "A smooth, polished stone. Feels oddly warm.";
+    public const string StoneTooltip = "If a later night falls, it rewinds you to this morning. One use.";
     public const string StoneItemName = "Smooth Polished Stone";
 
     public static int CustomersForDay(int day)
@@ -182,9 +198,15 @@ public static class RunRules
 
     public static bool CatalogShouldIncludeAutoSear(bool catalogHasAutoSear)
     {
+        return CatalogShouldIncludeAutoSear(catalogHasAutoSear, IsDemoMode ? 1 : FinalNight);
+    }
+
+    public static bool CatalogShouldIncludeAutoSear(bool catalogHasAutoSear, int day)
+    {
         if (!catalogHasAutoSear) return false;
         if (!IsDemoMode) return true;
-        return AllowAutoSearInDemo;
+        if (!AllowAutoSearInDemo) return false;
+        return day >= AutoSearDemoUnlockDay;
     }
 
     public static bool ShouldRefreshBarricadeScan(float now, float lastScanTime, float interval)
@@ -343,9 +365,71 @@ public static class RunRules
         }
     }
 
+    public const int AutoSearDemoUnlockDay = 4;
+    public const int AutoSearDemoStockPrice = 120;
+    public const int AutoSearDemoBlueprintPrice = 360;
+    public const int DemoOrderPoolBlueprintCap = 150;
+    public const float DemoWaveBreakSeconds = 4.5f;
+    public const float CampaignWaveBreakSeconds = 2.5f;
+    public const float DemoNight5SpawnInterval = 0.55f;
+
+    public static readonly string[] StarterOrderPartIds =
+    {
+        "9mm_Receiver",
+        "R_Short_OneInNine_Fair",
+        "Standard Magazine",
+        "Standard Grip",
+        "Fixed Stock",
+        "Holographic",
+        "Thread Protector"
+    };
+
+    // One-line change point: Night 4 / Night 5 Bruiser HP and armor.
+    public static readonly BruiserNightStats[] DemoBruiserStatsTable =
+    {
+        new BruiserNightStats { night = 4, maxHealth = 170f, armor = 25f },
+        new BruiserNightStats { night = 5, maxHealth = 195f, armor = 30f }
+    };
+
+    public static float WaveBreakSeconds()
+    {
+        return IsDemoMode ? DemoWaveBreakSeconds : CampaignWaveBreakSeconds;
+    }
+
+    public static bool IsStarterOrderPart(string partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return false;
+        for (int i = 0; i < StarterOrderPartIds.Length; i++)
+            if (StarterOrderPartIds[i] == partId) return true;
+        return false;
+    }
+
+    public static bool OrderPoolIncludesPart(int day, string partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return false;
+        if (!IsDemoMode) return true;
+        if (day <= 2) return IsStarterOrderPart(partId);
+        return IsStarterOrderPart(partId) || BlueprintPrice(partId) <= DemoOrderPoolBlueprintCap;
+    }
+
+    public static BruiserNightStats DemoBruiserStatsForNight(int night)
+    {
+        night = ClampDay(night);
+        BruiserNightStats fallback = DemoBruiserStatsTable[0];
+        for (int i = 0; i < DemoBruiserStatsTable.Length; i++)
+        {
+            if (DemoBruiserStatsTable[i].night == night)
+                return DemoBruiserStatsTable[i];
+            if (DemoBruiserStatsTable[i].night < night)
+                fallback = DemoBruiserStatsTable[i];
+        }
+        return fallback;
+    }
+
     public static int PartBuyPrice(string partId)
     {
         if (string.IsNullOrEmpty(partId)) return DefaultPartBuyPrice;
+        if (IsDemoMode && partId == AutoSearId) return AutoSearDemoStockPrice;
         uint hash = StableHash(partId);
         int tier = (int)(hash % 4u);
         int variance = (int)(hash % 15u);
@@ -354,6 +438,7 @@ public static class RunRules
 
     public static int BlueprintPrice(string partId)
     {
+        if (IsDemoMode && partId == AutoSearId) return AutoSearDemoBlueprintPrice;
         return PartBuyPrice(partId) * 3;
     }
 
@@ -449,7 +534,7 @@ public static class RunRules
         }
 
         night = ClampDay(night);
-        return night >= DemoNights ? 0.40f : DefaultNightSpawnInterval;
+        return night >= DemoNights ? DemoNight5SpawnInterval : DefaultNightSpawnInterval;
     }
 
     public static float ZombieAttackDamage(int night)
@@ -471,7 +556,8 @@ public static class RunRules
         night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
         float shambler = 50f + (night - 1) * 2.5f;
         if (kind == ZombieKind.Sprinter) return shambler * 0.55f;
-        if (kind == ZombieKind.Bruiser) return 140f + (night - 1) * 8f;
+        if (kind == ZombieKind.Bruiser)
+            return IsDemoMode ? DemoBruiserStatsForNight(night).maxHealth : 140f + (night - 1) * 8f;
         if (kind == ZombieKind.Tank) return 180f + (night - 1) * 8f;
         return shambler;
     }
@@ -484,7 +570,8 @@ public static class RunRules
     public static float ZombieArmorRating(int night, ZombieKind kind)
     {
         night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
-        if (kind == ZombieKind.Bruiser) return 16f + night * 1.5f;
+        if (kind == ZombieKind.Bruiser)
+            return IsDemoMode ? DemoBruiserStatsForNight(night).armor : 16f + night * 1.5f;
         if (kind != ZombieKind.Tank) return 0f;
         return 20f + (night - TankZombieFirstNight) * 1.5f;
     }
@@ -509,19 +596,36 @@ public static class RunRules
         switch (night)
         {
             case 1:
-                return new[] { Wave(ZombieKind.Shambler, 6) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 5),
+                    Wave(ZombieKind.Shambler, 5)
+                };
             case 2:
-                return new[] { Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 2),
+                    Wave(ZombieKind.Shambler, 4, ZombieKind.Sprinter, 3)
+                };
             case 3:
-                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3),
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 4)
+                };
             case 4:
-                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 2) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3),
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 2, ZombieKind.Bruiser, 1),
+                    Wave(ZombieKind.Shambler, 3, ZombieKind.Sprinter, 1, ZombieKind.Bruiser, 1)
+                };
             default:
                 return new[]
                 {
-                    Wave(ZombieKind.Shambler, 8),
-                    Wave(ZombieKind.Sprinter, 6, ZombieKind.Shambler, 4),
-                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 3)
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 4),
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3, ZombieKind.Bruiser, 2),
+                    Wave(ZombieKind.Shambler, 4, ZombieKind.Sprinter, 3, ZombieKind.Bruiser, 2)
                 };
         }
     }
@@ -588,12 +692,159 @@ public static class RunRules
     {
         return "Gunsmith/Placeholders/" + meshName;
     }
+
+    public const float StationLabelHeight = 0.6f;
+    public const float StationLabelHideDistance = 10f;
+    public const float HitmarkerHitSeconds = 0.12f;
+    public const float HitmarkerKillSeconds = 0.18f;
+    public const float DamageFlashSeconds = 0.2f;
+    public const float ViewmodelRecoilSeconds = 0.12f;
+    public const float MuzzleFlashSeconds = 0.05f;
+    public const float HitSparkSeconds = 0.15f;
+    public const float ZombieHitFlashSeconds = 0.08f;
+    public const float PlaceholderSfxVolume = 0.65f;
+    public const string StartNightBellLabel = "Start Night Bell";
+    public const string YardPrepPhasePill = "YARD PREP — Place defenses [G] · Ring the Start Night Bell";
+    public const string ControlsPanelText =
+        "WASD — Move\n" +
+        "Mouse — Look\n" +
+        "LMB — Fire\n" +
+        "R — Reload\n" +
+        "E — Use or interact\n" +
+        "G — Toggle defense placement\n" +
+        "Q / Z or Scroll — Rotate defense (Yard Prep)\n" +
+        "Esc — Pause\n" +
+        "1–3 — Switch rack guns · 5–8 — Pick defense · T — Cycle ammo";
+
+    public static bool SessionHasStartedPlay;
+    public static bool PendingShowMainMenu;
+
+    public static bool ShouldShowMainMenuOnLaunch()
+    {
+        return !SessionHasStartedPlay || PendingShowMainMenu;
+    }
+
+    public static bool MainMenuHoldsGameplay()
+    {
+        return ShouldShowMainMenuOnLaunch();
+    }
+
+    public static bool CustomerDirectorMayProgress(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
+    public static bool DayNightProgressionAllowed(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
+    public static void MarkPlaySessionStarted()
+    {
+        SessionHasStartedPlay = true;
+        PendingShowMainMenu = false;
+    }
+
+    public static void MarkReturnToMainMenu()
+    {
+        SessionHasStartedPlay = false;
+        PendingShowMainMenu = true;
+    }
+
+    public static EscapeMenuAction ResolveEscape(bool pauseVisible, bool stationUiOpen, bool victoryOrDefeat, bool mainMenuVisible)
+    {
+        if (mainMenuVisible) return EscapeMenuAction.None;
+        if (pauseVisible) return EscapeMenuAction.ClosePause;
+        if (stationUiOpen) return EscapeMenuAction.CloseStationUi;
+        if (!victoryOrDefeat) return EscapeMenuAction.OpenPause;
+        return EscapeMenuAction.None;
+    }
+
+    public static float TimeScaleAfterRestartOrMainMenu()
+    {
+        return PauseTimeScale(false);
+    }
+
+    public static bool CrosshairVisible(bool uiOpen, bool combatCapable)
+    {
+        return !uiOpen && combatCapable;
+    }
+
+    public static bool CombatHudCapable(bool gunEquipped, bool playerDead, bool menuOrEndOpen)
+    {
+        return gunEquipped && !playerDead && !menuOrEndOpen;
+    }
+
+    public static bool StationLabelVisible(float distanceMeters)
+    {
+        return distanceMeters <= StationLabelHideDistance;
+    }
+
+    public static float StationLabelAlpha(float distanceMeters)
+    {
+        if (distanceMeters >= StationLabelHideDistance) return 0f;
+        if (distanceMeters <= StationLabelHideDistance * 0.7f) return 1f;
+        float t = (StationLabelHideDistance - distanceMeters) / (StationLabelHideDistance * 0.3f);
+        if (t < 0f) return 0f;
+        if (t > 1f) return 1f;
+        return t;
+    }
+
+    public static string PhasePillText(GamePhase phase, int night, int totalNights, int waveNumber, int waveCount, int zombiesLeft)
+    {
+        if (phase == GamePhase.YardPrep) return YardPrepPhasePill;
+        if (phase != GamePhase.NightDefense) return "";
+        if (waveNumber <= 0) return "";
+        if (waveCount < 1) waveCount = 1;
+        if (zombiesLeft < 0) zombiesLeft = 0;
+        return "Night " + night + "/" + totalNights + " · Wave " + waveNumber + "/" + waveCount + " · Zombies Left: " + zombiesLeft;
+    }
+
+    public static string AmmoBadgeLabel(EnumsAmmoTypeForCost ammoType)
+    {
+        switch (ammoType)
+        {
+            case EnumsAmmoTypeForCost.HollowPoint: return "HP";
+            case EnumsAmmoTypeForCost.AP: return "AP";
+            case EnumsAmmoTypeForCost.Incendiary: return "INC";
+            default: return "FMJ";
+        }
+    }
+
+    public static string WeaponCardSlotLine(int slotNumber, string weaponName)
+    {
+        if (slotNumber < 1) slotNumber = 1;
+        if (string.IsNullOrEmpty(weaponName)) weaponName = "Weapon";
+        return "Slot " + slotNumber + " · " + weaponName;
+    }
+
+    public static string HpLabel(int current, int max)
+    {
+        if (max < 1) max = 1;
+        if (current < 0) current = 0;
+        return "HP " + current + " / " + max;
+    }
+}
+
+public enum EscapeMenuAction
+{
+    None,
+    ClosePause,
+    CloseStationUi,
+    OpenPause
 }
 
 public class WaveSpawn
 {
     public ZombieKind kind;
     public int count;
+}
+
+public struct BruiserNightStats
+{
+    public int night;
+    public float maxHealth;
+    public float armor;
 }
 
 public enum EnumsAmmoTypeForCost

@@ -17,6 +17,7 @@ public class ShopSceneBootstrap : MonoBehaviour
         EnsurePlayerAndCameraTags();
         EnsurePlayerRig();
         DisableConflictingHarness();
+        EnsurePresentation();
         BakeNav();
     }
 
@@ -160,6 +161,17 @@ public class ShopSceneBootstrap : MonoBehaviour
 
         EnsureLight();
         EnsureBreachZone();
+        PlaceholderAudio.Ensure();
+    }
+
+    private void EnsurePresentation()
+    {
+        PlaceholderAudio.Ensure();
+        YardReadability.Ensure();
+        if (FindFirstObjectByType<WorldStationLabels>() == null)
+            new GameObject("WorldStationLabels").AddComponent<WorldStationLabels>();
+        if (FindFirstObjectByType<CombatViewmodel>() == null)
+            new GameObject("CombatViewmodel").AddComponent<CombatViewmodel>();
     }
 
     private void WireExistingStations()

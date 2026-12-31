@@ -8,6 +8,7 @@ public class EmployeeController : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
+        if (!RunRules.DayNightProgressionAllowed(RunRules.MainMenuHoldsGameplay())) return;
         EmployeesPresent = RunRules.EmployeesMayAutomatePresses(gm.Phase) && gm.HiredEmployees > 0;
         if (!EmployeesPresent)
             SendHome();

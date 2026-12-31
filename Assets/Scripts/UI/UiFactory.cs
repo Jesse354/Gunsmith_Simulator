@@ -30,7 +30,7 @@ public static class UiFactory
         Text text = go.AddComponent<Text>();
         text.font = DefaultFont();
         text.fontSize = size;
-        text.color = new Color(0.90f, 0.95f, 1f, 1f);
+        text.color = new Color(0.910f, 0.945f, 0.980f, 1f);
         text.alignment = anchor;
         text.text = content;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -47,6 +47,7 @@ public static class UiFactory
         Image image = go.AddComponent<Image>();
         image.color = new Color(0.16f, 0.22f, 0.30f, 0.95f);
         Button button = go.AddComponent<Button>();
+        button.onClick.AddListener(PlaceholderAudio.PlayUiClick);
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = size;
         Text text = CreateText(go.transform, "Label", label, 18, TextAnchor.MiddleCenter);
@@ -63,7 +64,7 @@ public static class UiFactory
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         Image image = go.AddComponent<Image>();
-        image.color = new Color(0.07f, 0.10f, 0.14f, 0.94f);
+        image.color = new Color(0.051f, 0.071f, 0.098f, 0.85f);
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = size;
         return go;

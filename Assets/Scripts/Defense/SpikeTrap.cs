@@ -17,7 +17,7 @@ public class SpikeTrap : MonoBehaviour
             return;
 
         nextTickByEnemy[enemy] = Time.time + tickSeconds;
-        enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 0f, hitZone = Enums.HitZone.Unspecified });
+        enemy.TakeDamage(new DamageInfo { damage = damage, armorPen = 0f, hitZone = Enums.HitZone.Unspecified, source = DamageSource.Defense });
     }
 
     public PlacedDefenseRecord ToRecord()

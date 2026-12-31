@@ -17,6 +17,7 @@ public class CustomerDirector : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
+        if (!RunRules.CustomerDirectorMayProgress(RunRules.MainMenuHoldsGameplay())) return;
 
         if (gm.Phase == GamePhase.DayShift && lastDay != gm.Day)
             StartDay(gm.Day);
@@ -72,7 +73,7 @@ public class CustomerDirector : MonoBehaviour
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return false;
         gm.GiveStone();
-        ShopHud.ShowToast("The stranger leaves a small gift.");
+        ShopHud.ShowToast("You got a strange stone. If a later night falls, it rewinds to this morning.");
         return CompleteCurrentOrder();
     }
 
@@ -85,7 +86,7 @@ public class CustomerDirector : MonoBehaviour
     public bool DeclineCurrentOrder()
     {
         if (CurrentOrder == null || !RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy)) return false;
-        ShopHud.ShowToast("Turned the customer away. No payout.");
+        ShopHud.ShowToast("Turned away. No payout.");
         return CompleteCurrentOrder();
     }
 
@@ -114,7 +115,7 @@ public class CustomerDirector : MonoBehaviour
         order.orderType = typeRoll == 0 ? CustomerOrderType.Repair : typeRoll == 1 ? CustomerOrderType.SwapParts : CustomerOrderType.BuyParts;
         order.customerName = "Customer " + (index + 1);
 
-        List<string> pool = CollectPartIds(lib);
+        List<string> pool = CollectPartIds(lib, day);
         if (pool.Count == 0)
         {
             order.requestedPartId = "Standard Grip";
@@ -128,12 +129,25 @@ public class CustomerDirector : MonoBehaviour
 
         order.payout = CampaignBalance.CustomerPayout(order.orderType, order.requestedPartId, day);
 
+        int line = (day + index) % 3;
         if (order.orderType == CustomerOrderType.Repair)
-            order.dialogue = "Need a " + order.requestedPartId + " fitted. Mine's busted.";
+        {
+            if (line == 0) order.dialogue = "Fit a " + order.requestedPartId + ". This gun won't last the night.";
+            else if (line == 1) order.dialogue = order.requestedPartId + "'s cracked. Fix it or I don't walk home.";
+            else order.dialogue = "Need a " + order.requestedPartId + ". Streets already took the last one.";
+        }
         else if (order.orderType == CustomerOrderType.SwapParts)
-            order.dialogue = "Swap in a " + order.requestedPartId + ". You can keep the old " + order.offeredPartId + ".";
+        {
+            if (line == 0) order.dialogue = "Swap in a " + order.requestedPartId + ". Keep the old " + order.offeredPartId + ".";
+            else if (line == 1) order.dialogue = "Got a " + order.requestedPartId + "? Take my worn " + order.offeredPartId + ".";
+            else order.dialogue = "Trade: your " + order.requestedPartId + " for my " + order.offeredPartId + ".";
+        }
         else
-            order.dialogue = "I'll buy a " + order.requestedPartId + " if you've got one.";
+        {
+            if (line == 0) order.dialogue = "I'll pay for a " + order.requestedPartId + " if you've got one.";
+            else if (line == 1) order.dialogue = "Need a " + order.requestedPartId + ". Cash still spends here.";
+            else order.dialogue = "Sell me a " + order.requestedPartId + ". Night's coming.";
+        }
         return order;
     }
 
@@ -146,12 +160,18 @@ public class CustomerDirector : MonoBehaviour
             return;
 
         gm.MarkSketchyAppeared();
+        string sketchyLine;
+        int sketchyPick = day % 3;
+        if (sketchyPick == 0) sketchyLine = "Keep your voice down. Quiet favor. No questions.";
+        else if (sketchyPick == 1) sketchyLine = "Help me and I leave something warm. Don't ask why.";
+        else sketchyLine = "Eyes down. One job, then I'm gone.";
+
         var order = new ShopOrder
         {
             orderType = CustomerOrderType.SketchyHelp,
             customerName = "Sketchy Customer",
             sketchy = true,
-            dialogue = "Keep your voice down. I need a quiet favor. No questions.",
+            dialogue = sketchyLine,
             payout = 0
         };
 
@@ -162,7 +182,7 @@ public class CustomerDirector : MonoBehaviour
         CustomersToday += 1;
     }
 
-    private static List<string> CollectPartIds(RuntimePartLibrary lib)
+    private static List<string> CollectPartIds(RuntimePartLibrary lib, int day)
     {
         var pool = new List<string>();
         if (lib == null) return pool;
@@ -170,13 +190,20 @@ public class CustomerDirector : MonoBehaviour
         {
             if (part == null) continue;
             if (part.partType == Enums.PartType.AmmoType) continue;
-            pool.Add(part.name);
+            AddOrderPart(pool, part.name, day);
         }
         foreach (var receiver in lib.AllReceivers)
-            if (receiver != null) pool.Add(receiver.name);
+            if (receiver != null) AddOrderPart(pool, receiver.name, day);
         foreach (var barrel in lib.AllBarrels)
-            if (barrel != null) pool.Add(barrel.name);
+            if (barrel != null) AddOrderPart(pool, barrel.name, day);
         return pool;
+    }
+
+    private static void AddOrderPart(List<string> pool, string partId, int day)
+    {
+        if (string.IsNullOrEmpty(partId)) return;
+        if (!RunRules.OrderPoolIncludesPart(day, partId)) return;
+        pool.Add(partId);
     }
 
     private void EnsurePoints()

@@ -9,6 +9,7 @@ public class LoadoutHotkeys : MonoBehaviour
     void Update()
     {
         if (inventory == null || equippedWeapon == null) return;
+        if (ShopHud.IsUiOpen) return;
 
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm != null && gm.Phase == GamePhase.NightDefense)
