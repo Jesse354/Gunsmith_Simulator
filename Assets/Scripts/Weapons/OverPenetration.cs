@@ -59,7 +59,8 @@ public class OverPenetration : MonoBehaviour
                         damage = damage,
                         armorPen = penetration,
                         hitZone = Enums.HitZone.Unspecified,
-                        statusInflicted = status
+                        statusInflicted = status,
+                        source = DamageSource.PlayerWeapon
                     });
                 }
 

@@ -45,7 +45,7 @@ public static class RunRules
     public const float AmmoPressBatchSeconds = 10f;
     public const int AmmoPressBatchSize = 10;
     public const int EmployeeWagePerDay = 40;
-    public const string StoneTooltip = "Later failed night rewinds morning. Spent on use.";
+    public const string StoneTooltip = "If a later night falls, it rewinds you to this morning. One use.";
     public const string StoneItemName = "Smooth Polished Stone";
 
     public static int CustomersForDay(int day)

@@ -73,7 +73,7 @@ public class CustomerDirector : MonoBehaviour
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return false;
         gm.GiveStone();
-        ShopHud.ShowToast("Stone taken. A later failed night rewinds morning and spends it.");
+        ShopHud.ShowToast("You got a strange stone. If a later night falls, it rewinds to this morning.");
         return CompleteCurrentOrder();
     }
 

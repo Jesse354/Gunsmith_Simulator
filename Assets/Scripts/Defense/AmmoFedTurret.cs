@@ -83,7 +83,8 @@ public class AmmoFedTurret : MonoBehaviour, IInteractable
             hitZone = Enums.HitZone.Torso,
             statusInflicted = ammoType == Enums.AmmoType.Incendiary || (ammoPart != null && ammoPart.statusInflicted == Enums.StatusType.Fire)
                 ? Enums.StatusType.Fire
-                : Enums.StatusType.None
+                : Enums.StatusType.None,
+            source = DamageSource.Defense
         });
     }
 

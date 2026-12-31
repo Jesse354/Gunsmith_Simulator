@@ -158,7 +158,8 @@ public class Attack : MonoBehaviour
 
         if (shootOrigin == null) return;
 
-        DemoNightQa.RecordShot();
+        if (!isMeleeAttack)
+            DemoNightQa.RecordShot();
         Vector3 recoiledForward = shootOrigin.forward;
 
         for (int i = 0; i < projectileCount; i++)
@@ -191,7 +192,8 @@ public class Attack : MonoBehaviour
                         damage = damage,
                         armorPen = penetration,
                         hitZone = Enums.HitZone.Unspecified,
-                        statusInflicted = status
+                        statusInflicted = status,
+                        source = DamageSource.PlayerWeapon
                     });
                 }
                 string combatType = currentWeapon == null ? "FISTS" : (isMeleeAttack ? "MELEE WEAPON" : "FIREARM");

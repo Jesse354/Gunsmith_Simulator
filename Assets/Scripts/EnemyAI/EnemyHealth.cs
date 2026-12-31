@@ -11,6 +11,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     public float penResist = 15f;
     public float armorRating = 0f;
     public bool IsDead { get; private set; }
+    public DamageSource LastDamageSource { get; private set; }
 
     public static event System.Action<EnemyHealth, float> Damaged;
     public static event System.Action<EnemyHealth> Killed;
@@ -38,6 +39,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         float finalDamage = ArmorDamageCalculator.ApplyArmor(info, armorRating);
         Debug.Log($"{name} took {finalDamage} damage (raw {info.damage}, armor {armorRating}, AP {info.armorPen}%, status {info.statusInflicted})");
 
+        LastDamageSource = info.source;
         currentHealth -= finalDamage;
         RaiseDamaged(finalDamage);
 

@@ -2,46 +2,41 @@ using UnityEngine;
 
 /// <summary>
 /// Night-end QA counters. Does not change combat, waves, or economy.
+/// Active only in demo mode.
 /// </summary>
 public static class DemoNightQa
 {
+    private static readonly DemoNightQaCounters counters = new DemoNightQaCounters();
     private static bool nightActive;
     private static bool hooked;
     private static int nightNumber;
     private static float startedAt;
-    private static int shotsFired;
-    private static int hits;
-    private static int kills;
 
     public static void BeginNight(int night)
     {
+        if (!RunRules.IsDemoMode) return;
         EnsureHooks();
         nightActive = true;
         nightNumber = night;
         startedAt = Time.time;
-        shotsFired = 0;
-        hits = 0;
-        kills = 0;
+        counters.Reset();
     }
 
     public static void RecordShot()
     {
-        if (!nightActive) return;
-        shotsFired += 1;
+        if (!RunRules.IsDemoMode || !nightActive) return;
+        counters.RecordShot(true);
     }
 
     public static void EndNight()
     {
-        if (!nightActive) return;
+        if (!RunRules.IsDemoMode || !nightActive) return;
         nightActive = false;
         float duration = Mathf.Max(0f, Time.time - startedAt);
         int roundsLeft = CountRoundsLeft();
-        Debug.Log("[DemoQA] Night " + nightNumber +
-                  ": duration " + duration.ToString("0.0") +
-                  "s, shots fired " + shotsFired +
-                  ", hits " + hits +
-                  ", kills " + kills +
-                  ", rounds left " + roundsLeft);
+        int cash = CountCash();
+        int nineMmStock = CountNineMmStock();
+        Debug.Log(DemoNightQaCounters.FormatLine(nightNumber, duration, counters, roundsLeft, cash, nineMmStock));
     }
 
     private static void EnsureHooks()
@@ -54,14 +49,14 @@ public static class DemoNightQa
 
     private static void OnDamaged(EnemyHealth enemy, float damage)
     {
-        if (!nightActive) return;
-        hits += 1;
+        if (!RunRules.IsDemoMode || !nightActive || enemy == null) return;
+        counters.RecordHit(enemy.LastDamageSource);
     }
 
     private static void OnKilled(EnemyHealth enemy)
     {
-        if (!nightActive) return;
-        kills += 1;
+        if (!RunRules.IsDemoMode || !nightActive || enemy == null) return;
+        counters.RecordKill(enemy.LastDamageSource);
     }
 
     private static int CountRoundsLeft()
@@ -93,5 +88,38 @@ public static class DemoNightQa
         }
 
         return mag + reserve;
+    }
+
+    private static int CountCash()
+    {
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        return gm != null ? gm.Cash : 0;
+    }
+
+    private static int CountNineMmStock()
+    {
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        Inventory inventory = gm != null ? gm.PlayerInventory : null;
+        if (inventory == null || inventory.ammoStacks == null) return 0;
+
+        CaliberData nine = RuntimePartLibrary.Instance != null
+            ? RuntimePartLibrary.Instance.GetCaliber("Ammo_9mm")
+            : null;
+
+        int total = 0;
+        for (int i = 0; i < inventory.ammoStacks.Count; i++)
+        {
+            AmmoStack stack = inventory.ammoStacks[i];
+            if (stack == null || stack.quantity <= 0) continue;
+            if (nine != null)
+            {
+                if (stack.caliber == nine) total += stack.quantity;
+            }
+            else if (stack.caliber != null && stack.caliber.name == "Ammo_9mm")
+            {
+                total += stack.quantity;
+            }
+        }
+        return total;
     }
 }
