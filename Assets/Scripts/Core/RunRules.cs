@@ -471,6 +471,20 @@ public static class RunRules
         return !sketchy;
     }
 
+    public static bool CustomerOrderUsesBench(CustomerOrderType orderType)
+    {
+        return orderType == CustomerOrderType.Repair || orderType == CustomerOrderType.SwapParts;
+    }
+
+    public static bool CanAcceptBenchJob(bool benchHasActiveOrder)
+    {
+        return !benchHasActiveOrder;
+    }
+
+    public const float DefensePlaceRange = 12f;
+    public const float DefenseKeyRotateDegrees = 15f;
+    public const float DefenseScrollRotateDegrees = 90f;
+
     public static int ReloadingPackPrice(ReloadingComponent component)
     {
         switch (component)

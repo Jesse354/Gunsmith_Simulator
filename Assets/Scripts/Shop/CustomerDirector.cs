@@ -22,7 +22,11 @@ public class CustomerDirector : MonoBehaviour
         if (gm.Phase == GamePhase.DayShift && lastDay != gm.Day)
             StartDay(gm.Day);
 
-        if (gm.Phase != GamePhase.DayShift) return;
+        if (gm.Phase != GamePhase.DayShift)
+        {
+            AbandonAcceptedJobAtClose();
+            return;
+        }
 
         if (activeCustomer == null && queue.Count > 0)
             SpawnNext();
@@ -38,6 +42,7 @@ public class CustomerDirector : MonoBehaviour
         CustomersToday = RunRules.CustomersForDay(day);
         queue.Clear();
         CurrentOrder = null;
+        ClearBenchActiveOrder();
         if (activeCustomer != null) Destroy(activeCustomer.gameObject);
 
         for (int i = 0; i < CustomersToday; i++)
@@ -51,6 +56,7 @@ public class CustomerDirector : MonoBehaviour
         if (CurrentOrder == null) return false;
         ServedToday += 1;
         CurrentOrder = null;
+        ClearBenchActiveOrder();
         if (activeCustomer != null)
         {
             Destroy(activeCustomer.gameObject);
@@ -88,6 +94,22 @@ public class CustomerDirector : MonoBehaviour
         if (CurrentOrder == null || !RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy)) return false;
         ShopHud.ShowToast("Turned away. No payout.");
         return CompleteCurrentOrder();
+    }
+
+    private void AbandonAcceptedJobAtClose()
+    {
+        WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
+        if (bench == null || bench.ActiveOrder == null) return;
+        if (CurrentOrder != null && RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy))
+            DeclineCurrentOrder();
+        else
+            bench.ClearActiveOrder();
+    }
+
+    private static void ClearBenchActiveOrder()
+    {
+        WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
+        if (bench != null) bench.ClearActiveOrder();
     }
 
     private void SpawnNext()

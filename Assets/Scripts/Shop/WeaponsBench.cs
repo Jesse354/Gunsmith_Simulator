@@ -5,6 +5,7 @@ public class WeaponsBench : MonoBehaviour, IInteractable
     public Transform previewRoot;
     public CraftedWeapon WorkingWeapon { get; private set; }
     public bool FulfillingCustomerOrder { get; set; }
+    public ShopOrder ActiveOrder { get; private set; }
 
     private void Awake()
     {
@@ -104,6 +105,22 @@ public class WeaponsBench : MonoBehaviour, IInteractable
         gm.RegisterPersonalFirearm(WorkingWeapon.Clone());
         ShopHud.ShowToast("Saved personal firearm: " + WorkingWeapon.weaponName);
         return true;
+    }
+
+    public bool TryAcceptCustomerOrder(ShopOrder order)
+    {
+        if (order == null || order.sketchy) return false;
+        if (!RunRules.CustomerOrderUsesBench(order.orderType)) return false;
+        if (!RunRules.CanAcceptBenchJob(ActiveOrder != null)) return false;
+        ActiveOrder = order;
+        FulfillingCustomerOrder = true;
+        return true;
+    }
+
+    public void ClearActiveOrder()
+    {
+        ActiveOrder = null;
+        FulfillingCustomerOrder = false;
     }
 
     public bool FulfillCustomerOrder(ShopOrder order)
