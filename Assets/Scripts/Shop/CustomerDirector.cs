@@ -11,7 +11,9 @@ public class CustomerDirector : MonoBehaviour
     private ShopCustomer activeCustomer;
     private Transform spawnPoint;
     private Transform counterPoint;
+    private WeaponsBench cachedBench;
     private int lastDay = -1;
+    private bool abandonedJobAtClose;
 
     private void Update()
     {
@@ -24,7 +26,8 @@ public class CustomerDirector : MonoBehaviour
 
         if (gm.Phase != GamePhase.DayShift)
         {
-            AbandonAcceptedJobAtClose();
+            if (!abandonedJobAtClose)
+                AbandonAcceptedJobAtClose();
             return;
         }
 
@@ -42,6 +45,7 @@ public class CustomerDirector : MonoBehaviour
         CustomersToday = RunRules.CustomersForDay(day);
         queue.Clear();
         CurrentOrder = null;
+        abandonedJobAtClose = false;
         ClearBenchActiveOrder();
         if (activeCustomer != null) Destroy(activeCustomer.gameObject);
 
@@ -73,6 +77,11 @@ public class CustomerDirector : MonoBehaviour
         return true;
     }
 
+    public void CloseDay()
+    {
+        AbandonAcceptedJobAtClose();
+    }
+
     public bool HelpSketchyCustomer()
     {
         if (CurrentOrder == null || !CurrentOrder.sketchy) return false;
@@ -91,25 +100,43 @@ public class CustomerDirector : MonoBehaviour
 
     public bool DeclineCurrentOrder()
     {
+        return DeclineCurrentOrder(false);
+    }
+
+    private bool DeclineCurrentOrder(bool atClose)
+    {
         if (CurrentOrder == null || !RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy)) return false;
-        ShopHud.ShowToast("Turned away. No payout.");
+        ShopHud.ShowToast(atClose ? RunRules.UnfinishedBenchJobCloseToast : "Turned away. No payout.");
         return CompleteCurrentOrder();
     }
 
     private void AbandonAcceptedJobAtClose()
     {
-        WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
-        if (bench == null || bench.ActiveOrder == null) return;
+        if (abandonedJobAtClose) return;
+        if (cachedBench != null && cachedBench.ActiveOrder == null) return;
+        WeaponsBench bench = ResolveBench();
+        bool hasActive = bench != null && bench.ActiveOrder != null;
+        if (!RunRules.ShouldAbandonAcceptedJobAtClose(hasActive, abandonedJobAtClose))
+            return;
+
+        abandonedJobAtClose = true;
         if (CurrentOrder != null && RunRules.CanDeclineRegularCustomer(CurrentOrder.sketchy))
-            DeclineCurrentOrder();
-        else
+            DeclineCurrentOrder(true);
+        else if (bench != null)
             bench.ClearActiveOrder();
     }
 
-    private static void ClearBenchActiveOrder()
+    private void ClearBenchActiveOrder()
     {
-        WeaponsBench bench = FindFirstObjectByType<WeaponsBench>();
+        WeaponsBench bench = ResolveBench();
         if (bench != null) bench.ClearActiveOrder();
+    }
+
+    private WeaponsBench ResolveBench()
+    {
+        if (cachedBench == null)
+            cachedBench = FindFirstObjectByType<WeaponsBench>();
+        return cachedBench;
     }
 
     private void SpawnNext()

@@ -70,7 +70,8 @@ public class WeaponsBenchUI : MonoBehaviour
             if (hasJob)
             {
                 orderBanner.text = shownOrder.customerName + "  " + JobLabel(shownOrder.orderType) +
-                                   "  Need: " + shownOrder.requestedPartId;
+                                   "  Need: " + shownOrder.requestedPartId +
+                                   "  Payout: $" + shownOrder.payout;
             }
         }
         if (completeJob != null)

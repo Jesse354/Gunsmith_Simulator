@@ -491,6 +491,13 @@ public static class RunRules
         return !mainMenuHolding;
     }
 
+    public static bool ShouldAbandonAcceptedJobAtClose(bool hasActiveOrder, bool alreadyAbandoned)
+    {
+        return hasActiveOrder && !alreadyAbandoned;
+    }
+
+    public const string UnfinishedBenchJobCloseToast = "Unfinished bench job turned away at close.";
+
     public const int DefensePreviewLayer = 0;
     public const int ViewmodelLayer = 8;
     public const float DefensePlaceRange = 12f;

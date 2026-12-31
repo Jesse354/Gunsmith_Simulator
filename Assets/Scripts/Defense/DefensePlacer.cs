@@ -11,9 +11,15 @@ public class DefensePlacer : MonoBehaviour
     private const float ScrollRotateDegrees = RunRules.DefenseScrollRotateDegrees;
 
     private GameObject preview;
+    private Renderer previewRenderer;
+    private Material ghostMaterial;
+    private MaterialPropertyBlock previewBlock;
+    private readonly Collider[] overlapHits = new Collider[32];
     private DefenseKind previewKind;
     private float yaw;
     private bool previewValid;
+    private bool previewTintValid;
+    private bool previewTintInitialized;
     private string previewBlockReason;
 
     private void Update()
@@ -105,6 +111,11 @@ public class DefensePlacer : MonoBehaviour
     private void OnDestroy()
     {
         DestroyPreview();
+        if (ghostMaterial != null)
+        {
+            Destroy(ghostMaterial);
+            ghostMaterial = null;
+        }
     }
 
     public void ClearPlacementMode()
@@ -200,11 +211,10 @@ public class DefensePlacer : MonoBehaviour
         if (!Physics.CheckBox(center, halfExtents, rotation, ~0, QueryTriggerInteraction.Collide))
             return false;
 
-        Collider[] hits = Physics.OverlapBox(center, halfExtents, rotation, ~0, QueryTriggerInteraction.Collide);
-        if (hits == null) return false;
-        for (int i = 0; i < hits.Length; i++)
+        int hitCount = Physics.OverlapBoxNonAlloc(center, halfExtents, overlapHits, rotation, ~0, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < hitCount; i++)
         {
-            if (IsIgnoredOverlap(hits[i])) continue;
+            if (IsIgnoredOverlap(overlapHits[i])) continue;
             return true;
         }
         return false;
@@ -244,32 +254,46 @@ public class DefensePlacer : MonoBehaviour
             Destroy(colliders[i]);
         }
 
-        Renderer renderer = preview.GetComponent<Renderer>();
-        if (renderer != null)
+        previewRenderer = preview.GetComponent<Renderer>();
+        if (previewRenderer != null)
         {
-            Material material = renderer.material;
-            ConfigureTransparent(material);
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            EnsureGhostMaterial();
+            previewRenderer.sharedMaterial = ghostMaterial;
+            previewRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+        previewTintInitialized = false;
     }
 
     private void ApplyPreviewTint(bool valid)
     {
-        if (preview == null) return;
-        Renderer renderer = preview.GetComponent<Renderer>();
-        if (renderer == null) return;
+        if (previewRenderer == null) return;
+        if (previewTintInitialized && previewTintValid == valid) return;
+        if (previewBlock == null) previewBlock = new MaterialPropertyBlock();
         Color color = valid ? new Color(0.25f, 0.85f, 0.35f, 0.45f) : new Color(0.90f, 0.22f, 0.18f, 0.45f);
-        renderer.material.color = color;
+        previewBlock.Clear();
+        previewBlock.SetColor("_Color", color);
+        previewBlock.SetColor("_BaseColor", color);
+        previewRenderer.SetPropertyBlock(previewBlock);
+        previewTintValid = valid;
+        previewTintInitialized = true;
+    }
+
+    private void EnsureGhostMaterial()
+    {
+        if (ghostMaterial != null) return;
+        Shader shader = Shader.Find("Standard");
+        ghostMaterial = shader != null ? new Material(shader) : new Material(Shader.Find("Sprites/Default"));
+        ConfigureTransparent(ghostMaterial);
+        ghostMaterial.color = new Color(0.25f, 0.85f, 0.35f, 0.45f);
     }
 
     private void DestroyPreview()
     {
         if (preview == null) return;
-        Renderer renderer = preview.GetComponent<Renderer>();
-        if (renderer != null && renderer.material != null)
-            Destroy(renderer.material);
         Destroy(preview);
         preview = null;
+        previewRenderer = null;
+        previewTintInitialized = false;
     }
 
     private static Camera GetPlacementCamera()
