@@ -156,7 +156,8 @@ public class ComputerTerminalUI : MonoBehaviour
             AddId(ids, seen, barrel != null ? barrel.name : null);
         foreach (var part in lib.AllParts)
             AddId(ids, seen, part != null ? part.name : null);
-        if (RunRules.CatalogShouldIncludeAutoSear(lib.catalog != null && lib.catalog.autoSear != null))
+        int day = gmDay();
+        if (RunRules.CatalogShouldIncludeAutoSear(lib.catalog != null && lib.catalog.autoSear != null, day))
             AddId(ids, seen, RunRules.AutoSearId);
         ids.Sort();
         return ids;
@@ -169,6 +170,11 @@ public class ComputerTerminalUI : MonoBehaviour
         int hirePrice = RunRules.EmployeeWagePerDay;
         if (pressLabel != null) pressLabel.text = "Buy Ammo Press $" + pressPrice;
         if (hireLabel != null) hireLabel.text = "Hire Employee $" + hirePrice;
+    }
+
+    private static int gmDay()
+    {
+        return GunsmithGameManager.Instance != null ? GunsmithGameManager.Instance.Day : 1;
     }
 
     private static void AddId(List<string> ids, HashSet<string> seen, string id)

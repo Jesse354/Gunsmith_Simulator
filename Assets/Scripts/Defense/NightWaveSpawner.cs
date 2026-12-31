@@ -69,7 +69,7 @@ public class NightWaveSpawner : MonoBehaviour
             {
                 waveIndex += 1;
                 spawnIndexInWave = 0;
-                waveBreakUntil = Time.time + 2.5f;
+                waveBreakUntil = Time.time + RunRules.WaveBreakSeconds();
                 nextSpawn = waveBreakUntil;
                 ShopHud.ShowToast("Wave " + (waveIndex + 1) + " incoming.");
                 return;

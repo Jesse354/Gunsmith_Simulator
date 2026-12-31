@@ -182,9 +182,15 @@ public static class RunRules
 
     public static bool CatalogShouldIncludeAutoSear(bool catalogHasAutoSear)
     {
+        return CatalogShouldIncludeAutoSear(catalogHasAutoSear, IsDemoMode ? 1 : FinalNight);
+    }
+
+    public static bool CatalogShouldIncludeAutoSear(bool catalogHasAutoSear, int day)
+    {
         if (!catalogHasAutoSear) return false;
         if (!IsDemoMode) return true;
-        return AllowAutoSearInDemo;
+        if (!AllowAutoSearInDemo) return false;
+        return day >= AutoSearDemoUnlockDay;
     }
 
     public static bool ShouldRefreshBarricadeScan(float now, float lastScanTime, float interval)
@@ -343,9 +349,71 @@ public static class RunRules
         }
     }
 
+    public const int AutoSearDemoUnlockDay = 4;
+    public const int AutoSearDemoStockPrice = 120;
+    public const int AutoSearDemoBlueprintPrice = 360;
+    public const int DemoOrderPoolBlueprintCap = 150;
+    public const float DemoWaveBreakSeconds = 4.5f;
+    public const float CampaignWaveBreakSeconds = 2.5f;
+    public const float DemoNight5SpawnInterval = 0.55f;
+
+    public static readonly string[] StarterOrderPartIds =
+    {
+        "9mm_Receiver",
+        "R_Short_OneInNine_Fair",
+        "Standard Magazine",
+        "Standard Grip",
+        "Fixed Stock",
+        "Holographic",
+        "Thread Protector"
+    };
+
+    // One-line change point: Night 4 / Night 5 Bruiser HP and armor.
+    public static readonly BruiserNightStats[] DemoBruiserStatsTable =
+    {
+        new BruiserNightStats { night = 4, maxHealth = 170f, armor = 25f },
+        new BruiserNightStats { night = 5, maxHealth = 195f, armor = 30f }
+    };
+
+    public static float WaveBreakSeconds()
+    {
+        return IsDemoMode ? DemoWaveBreakSeconds : CampaignWaveBreakSeconds;
+    }
+
+    public static bool IsStarterOrderPart(string partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return false;
+        for (int i = 0; i < StarterOrderPartIds.Length; i++)
+            if (StarterOrderPartIds[i] == partId) return true;
+        return false;
+    }
+
+    public static bool OrderPoolIncludesPart(int day, string partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return false;
+        if (!IsDemoMode) return true;
+        if (day <= 2) return IsStarterOrderPart(partId);
+        return IsStarterOrderPart(partId) || BlueprintPrice(partId) <= DemoOrderPoolBlueprintCap;
+    }
+
+    public static BruiserNightStats DemoBruiserStatsForNight(int night)
+    {
+        night = ClampDay(night);
+        BruiserNightStats fallback = DemoBruiserStatsTable[0];
+        for (int i = 0; i < DemoBruiserStatsTable.Length; i++)
+        {
+            if (DemoBruiserStatsTable[i].night == night)
+                return DemoBruiserStatsTable[i];
+            if (DemoBruiserStatsTable[i].night < night)
+                fallback = DemoBruiserStatsTable[i];
+        }
+        return fallback;
+    }
+
     public static int PartBuyPrice(string partId)
     {
         if (string.IsNullOrEmpty(partId)) return DefaultPartBuyPrice;
+        if (IsDemoMode && partId == AutoSearId) return AutoSearDemoStockPrice;
         uint hash = StableHash(partId);
         int tier = (int)(hash % 4u);
         int variance = (int)(hash % 15u);
@@ -354,6 +422,7 @@ public static class RunRules
 
     public static int BlueprintPrice(string partId)
     {
+        if (IsDemoMode && partId == AutoSearId) return AutoSearDemoBlueprintPrice;
         return PartBuyPrice(partId) * 3;
     }
 
@@ -449,7 +518,7 @@ public static class RunRules
         }
 
         night = ClampDay(night);
-        return night >= DemoNights ? 0.40f : DefaultNightSpawnInterval;
+        return night >= DemoNights ? DemoNight5SpawnInterval : DefaultNightSpawnInterval;
     }
 
     public static float ZombieAttackDamage(int night)
@@ -471,7 +540,8 @@ public static class RunRules
         night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
         float shambler = 50f + (night - 1) * 2.5f;
         if (kind == ZombieKind.Sprinter) return shambler * 0.55f;
-        if (kind == ZombieKind.Bruiser) return 140f + (night - 1) * 8f;
+        if (kind == ZombieKind.Bruiser)
+            return IsDemoMode ? DemoBruiserStatsForNight(night).maxHealth : 140f + (night - 1) * 8f;
         if (kind == ZombieKind.Tank) return 180f + (night - 1) * 8f;
         return shambler;
     }
@@ -484,7 +554,8 @@ public static class RunRules
     public static float ZombieArmorRating(int night, ZombieKind kind)
     {
         night = IsDemoMode ? ClampDay(night) : ClampCampaignDay(night);
-        if (kind == ZombieKind.Bruiser) return 16f + night * 1.5f;
+        if (kind == ZombieKind.Bruiser)
+            return IsDemoMode ? DemoBruiserStatsForNight(night).armor : 16f + night * 1.5f;
         if (kind != ZombieKind.Tank) return 0f;
         return 20f + (night - TankZombieFirstNight) * 1.5f;
     }
@@ -509,19 +580,36 @@ public static class RunRules
         switch (night)
         {
             case 1:
-                return new[] { Wave(ZombieKind.Shambler, 6) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 5),
+                    Wave(ZombieKind.Shambler, 5)
+                };
             case 2:
-                return new[] { Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 2),
+                    Wave(ZombieKind.Shambler, 4, ZombieKind.Sprinter, 3)
+                };
             case 3:
-                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3),
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 4)
+                };
             case 4:
-                return new[] { Wave(ZombieKind.Shambler, 8, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 2) };
+                return new[]
+                {
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3),
+                    Wave(ZombieKind.Shambler, 5, ZombieKind.Sprinter, 2, ZombieKind.Bruiser, 1),
+                    Wave(ZombieKind.Shambler, 3, ZombieKind.Sprinter, 1, ZombieKind.Bruiser, 1)
+                };
             default:
                 return new[]
                 {
-                    Wave(ZombieKind.Shambler, 8),
-                    Wave(ZombieKind.Sprinter, 6, ZombieKind.Shambler, 4),
-                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 4, ZombieKind.Bruiser, 3)
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 4),
+                    Wave(ZombieKind.Shambler, 6, ZombieKind.Sprinter, 3, ZombieKind.Bruiser, 2),
+                    Wave(ZombieKind.Shambler, 4, ZombieKind.Sprinter, 3, ZombieKind.Bruiser, 2)
                 };
         }
     }
@@ -594,6 +682,13 @@ public class WaveSpawn
 {
     public ZombieKind kind;
     public int count;
+}
+
+public struct BruiserNightStats
+{
+    public int night;
+    public float maxHealth;
+    public float armor;
 }
 
 public enum EnumsAmmoTypeForCost

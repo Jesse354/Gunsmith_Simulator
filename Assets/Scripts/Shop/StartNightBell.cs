@@ -9,7 +9,7 @@ public class StartNightBell : MonoBehaviour, IInteractable
         if (gm.Phase == GamePhase.NightDefense)
             return "Night defense underway";
         if (!RunRules.RackLocksOnStartNight(gm.Phase))
-            return "Start Night Bell unlocks after yard prep";
+            return "Head out the Back Door to start Yard Prep.";
         if (gm.CountRackGuns() <= 0)
             return "Place at least one gun on the 3-slot rack";
         return "Lock 3-gun loadout and start night [E]";
