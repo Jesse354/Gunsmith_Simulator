@@ -15,6 +15,7 @@ public static class DemoTuningTests
         TestStartNightBellPrompt();
         TestCampaignUntouched();
         TestSourceCatches();
+        TestDemoPlayerWeaponDamageMultiplier();
 
         if (failures > 0)
         {
@@ -152,6 +153,20 @@ public static class DemoTuningTests
         RunRules.IsDemoMode = true;
     }
 
+    private static void TestDemoPlayerWeaponDamageMultiplier()
+    {
+        RunRules.IsDemoMode = true;
+        AssertEqual(0.4f, RunRules.DemoPlayerWeaponDamageMultiplier, 0.001f, "demo player firearm multiplier is 0.4");
+        AssertEqual(55.8f, RunRules.ApplyDemoPlayerWeaponDamage(RunRules.StarterShop9mmDamageBeforeArmor), 0.001f, "demo starter Shop 9mm hit is about 55.8 before armor");
+
+        RunRules.IsDemoMode = false;
+        AssertEqual(1.0f, RunRules.DemoPlayerWeaponDamageMultiplier, 0.001f, "campaign player firearm multiplier is 1.0");
+        AssertEqual(139.5f, RunRules.ApplyDemoPlayerWeaponDamage(RunRules.StarterShop9mmDamageBeforeArmor), 0.001f, "campaign starter Shop 9mm damage is unchanged");
+        AssertEqual(150f, RunRules.TurretDamage(150f, 1f), 0.001f, "turret damage ignores the player firearm multiplier");
+        RunRules.IsDemoMode = true;
+        AssertEqual(150f, RunRules.TurretDamage(150f, 1f), 0.001f, "demo turrets stay unscaled");
+    }
+
     private static void TestSourceCatches()
     {
         string root = FindRepoRoot();
@@ -171,6 +186,39 @@ public static class DemoTuningTests
         string rules = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/RunRules.cs"));
         AssertTrue(rules.IndexOf("DemoBruiserStatsTable", StringComparison.Ordinal) >= 0, "Bruiser stats live in one per-night table");
         AssertTrue(rules.IndexOf("DemoNight5SpawnInterval", StringComparison.Ordinal) >= 0, "Night 5 interval is a named constant");
+        AssertTrue(rules.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) >= 0, "player firearm multiplier is a named getter");
+
+        string crafted = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapon Data/CraftedWeapon.cs"));
+        AssertTrue(crafted.IndexOf("ApplyDemoPlayerWeaponDamage", StringComparison.Ordinal) >= 0, "firearm damage is scaled in CraftedWeapon.ComputeFinalStats");
+        AssertEqual(1, CountOccurrences(crafted, "ApplyDemoPlayerWeaponDamage"), "CraftedWeapon applies the multiplier once");
+
+        string attack = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapons/Attack.cs"));
+        AssertTrue(attack.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) < 0, "Attack does not apply the multiplier a second time");
+        AssertTrue(attack.IndexOf("ApplyDemoPlayerWeaponDamage", StringComparison.Ordinal) < 0, "shotgun pellets reuse the already scaled hit damage");
+
+        string pen = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapons/OverPenetration.cs"));
+        AssertTrue(pen.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) < 0, "penetration does not apply the multiplier a second time");
+        AssertTrue(pen.IndexOf("stats.finalDamage", StringComparison.Ordinal) >= 0, "penetration starts from the already scaled firearm damage");
+
+        string turret = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/AmmoFedTurret.cs"));
+        AssertTrue(turret.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) < 0, "turrets do not use the player firearm multiplier");
+        string mine = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/LandMine.cs"));
+        AssertTrue(mine.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) < 0, "mines do not use the player firearm multiplier");
+        string spike = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Defense/SpikeTrap.cs"));
+        AssertTrue(spike.IndexOf("DemoPlayerWeaponDamageMultiplier", StringComparison.Ordinal) < 0, "spike traps do not use the player firearm multiplier");
+    }
+
+    private static int CountOccurrences(string text, string token)
+    {
+        int count = 0;
+        int index = 0;
+        while (true)
+        {
+            index = text.IndexOf(token, index, StringComparison.Ordinal);
+            if (index < 0) return count;
+            count++;
+            index += token.Length;
+        }
     }
 
     private static void AssertWave(int night, int waveIndex, ZombieKind kind, int count)

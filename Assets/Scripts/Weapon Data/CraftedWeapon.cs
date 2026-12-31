@@ -192,7 +192,7 @@ public class CraftedWeapon
 
         var result = new WeaponStats();
         result.weaponName = weaponName;
-        result.finalDamage = caliber.baseDamage * barrelMods.damage * damageMult;
+        result.finalDamage = RunRules.ApplyDemoPlayerWeaponDamage(caliber.baseDamage * barrelMods.damage * damageMult);
         result.finalAccuracy = Mathf.Clamp(caliber.baseAccuracy * barrelMods.accuracy * accuracyMult, 0f, 100f);
         result.finalRange = caliber.range * barrelMods.range;
         result.finalRateOfFire = Mathf.Max(0, Mathf.RoundToInt(caliber.maxRateOfFire * rofMult));

@@ -26,6 +26,22 @@ public static class RunRules
     {
         get { return IsDemoMode ? DemoNights : FinalNight; }
     }
+
+    /// <summary>
+    /// Demo-only player firearm damage scale. Campaign always returns 1.0.
+    /// Jesse can change the 0.4 value after playtesting.
+    /// </summary>
+    public static float DemoPlayerWeaponDamageMultiplier
+    {
+        get { return IsDemoMode ? 0.4f : 1.0f; }
+    }
+
+    public static float ApplyDemoPlayerWeaponDamage(float firearmDamage)
+    {
+        return firearmDamage * DemoPlayerWeaponDamageMultiplier;
+    }
+
+    public const float StarterShop9mmDamageBeforeArmor = 139.5f;
     public const float AmmoPressBatchSeconds = 10f;
     public const int AmmoPressBatchSize = 10;
     public const int EmployeeWagePerDay = 40;
