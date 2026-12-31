@@ -50,6 +50,9 @@ public class ShopHud : MonoBehaviour
     private PlayerHealth boundHealth;
     private bool subscribedEnemyEvents;
     private int lastHeardWave;
+    private DefensePlacer cachedPlacer;
+    private Attack cachedAttack;
+    private NightWaveSpawner cachedSpawner;
 
     private static readonly Color PanelColor = new Color(0.051f, 0.071f, 0.098f, 0.85f);
     private static readonly Color TextColor = new Color(0.910f, 0.945f, 0.980f, 1f);
@@ -97,7 +100,7 @@ public class ShopHud : MonoBehaviour
         {
             string stone = gm.Stone != null && gm.Stone.held ? " | Stone" : "";
             string defense = "";
-            DefensePlacer placer = FindFirstObjectByType<DefensePlacer>();
+            DefensePlacer placer = ResolveCached(ref cachedPlacer);
             if (placer != null)
             {
                 defense = "\nDefense G: " + (placer.placing ? "ON" : "OFF") +
@@ -662,6 +665,8 @@ public class ShopHud : MonoBehaviour
     private void PlayDemo()
     {
         RunRules.IsDemoMode = true;
+        GunsmithGameManager gm = GunsmithGameManager.Instance;
+        if (gm != null) gm.StartNewRun();
         RunRules.MarkPlaySessionStarted();
         HideMainMenuVisual();
         HideControls();
@@ -746,7 +751,7 @@ public class ShopHud : MonoBehaviour
     private void RefreshCombatHud(GunsmithGameManager gm)
     {
         bool menuOrEnd = mainMenuVisible || pauseVisible || controlsVisible || endScreenVisible || AnyStationUiOpen();
-        Attack attack = FindFirstObjectByType<Attack>();
+        Attack attack = ResolveCached(ref cachedAttack);
         bool gunEquipped = attack != null && attack.currentWeapon != null;
         PlayerHealth health = boundHealth;
         bool dead = health != null && health.IsDead;
@@ -792,7 +797,7 @@ public class ShopHud : MonoBehaviour
         weaponCard.SetActive(show);
         if (!show) return;
 
-        Attack attack = FindFirstObjectByType<Attack>();
+        Attack attack = ResolveCached(ref cachedAttack);
         CraftedWeapon weapon = attack != null ? attack.currentWeapon : null;
         if (weapon == null)
         {
@@ -839,7 +844,7 @@ public class ShopHud : MonoBehaviour
         int waveNumber = 0;
         int waveCount = 0;
         int zombiesLeft = 0;
-        NightWaveSpawner spawner = FindFirstObjectByType<NightWaveSpawner>();
+        NightWaveSpawner spawner = ResolveCached(ref cachedSpawner);
         if (spawner != null)
         {
             waveNumber = spawner.CurrentWave;
@@ -887,12 +892,18 @@ public class ShopHud : MonoBehaviour
             lastHeardWave = 0;
             return;
         }
-        NightWaveSpawner spawner = FindFirstObjectByType<NightWaveSpawner>();
+        NightWaveSpawner spawner = ResolveCached(ref cachedSpawner);
         if (spawner == null) return;
         int wave = spawner.CurrentWave;
         if (wave > 1 && wave != lastHeardWave)
             PlaceholderAudio.PlayNightHorn();
         lastHeardWave = wave;
+    }
+
+    private static T ResolveCached<T>(ref T cached) where T : Object
+    {
+        if (cached == null) cached = FindFirstObjectByType<T>();
+        return cached;
     }
 
     private void BindPlayerHealth()

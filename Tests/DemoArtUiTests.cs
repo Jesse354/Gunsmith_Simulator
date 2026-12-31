@@ -11,6 +11,7 @@ public static class DemoArtUiTests
         TestTimeScaleRestore();
         TestPhasePillText();
         TestCrosshairHiddenWhileUiOpen();
+        TestPlayStartsFreshRunAndGatesProgression();
         TestSourceCatches();
 
         if (failures > 0)
@@ -78,6 +79,27 @@ public static class DemoArtUiTests
         AssertEqual("INC", RunRules.AmmoBadgeLabel(EnumsAmmoTypeForCost.Incendiary), "INC badge");
     }
 
+    private static void TestPlayStartsFreshRunAndGatesProgression()
+    {
+        RunRules.SessionHasStartedPlay = false;
+        RunRules.PendingShowMainMenu = false;
+        AssertTrue(RunRules.MainMenuHoldsGameplay(), "launch main menu holds gameplay");
+        AssertTrue(!RunRules.CustomerDirectorMayProgress(RunRules.MainMenuHoldsGameplay()), "customers stay gated behind the main menu");
+        AssertTrue(!RunRules.DayNightProgressionAllowed(RunRules.MainMenuHoldsGameplay()), "day/night progression stays gated behind the main menu");
+
+        RunRules.IsDemoMode = true;
+        RunRules.MarkPlaySessionStarted();
+        AssertTrue(!RunRules.MainMenuHoldsGameplay(), "Play releases the main-menu hold");
+        AssertTrue(RunRules.CustomerDirectorMayProgress(RunRules.MainMenuHoldsGameplay()), "customers may start after Play");
+        AssertTrue(RunRules.DayNightProgressionAllowed(RunRules.MainMenuHoldsGameplay()), "day/night progression may start after Play");
+        AssertTrue(RunRules.IsDemoMode, "Play keeps demo rules applied");
+
+        RunRules.MarkReturnToMainMenu();
+        AssertTrue(RunRules.MainMenuHoldsGameplay(), "returning to the main menu holds gameplay again");
+        RunRules.SessionHasStartedPlay = false;
+        RunRules.PendingShowMainMenu = false;
+    }
+
     private static void TestSourceCatches()
     {
         string root = FindRepoRoot();
@@ -136,6 +158,24 @@ public static class DemoArtUiTests
         AssertTrue(yard.IndexOf("YardFencePost", StringComparison.Ordinal) >= 0, "yard fence posts exist");
         AssertTrue(yard.IndexOf("YardCoverBlock", StringComparison.Ordinal) >= 0, "yard cover blocks exist");
         AssertTrue(yard.IndexOf("ShopBreachZoneStrip", StringComparison.Ordinal) >= 0, "breach line strip exists");
+        AssertTrue(yard.IndexOf("DestroyPropCollider", StringComparison.Ordinal) >= 0, "yard props destroy colliders before the nav bake");
+        AssertTrue(yard.IndexOf("DestroyImmediate", StringComparison.Ordinal) >= 0, "yard prop colliders are destroyed immediately");
+        AssertTrue(CountOccurrences(yard, "DestroyPropCollider(") >= 3, "posts, cover, and the breach strip all drop colliders");
+        AssertTrue(yard.IndexOf("GetComponent<Collider>()", StringComparison.Ordinal) >= 0, "yard readability looks up colliders to remove them");
+
+        string customers = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Shop/CustomerDirector.cs"));
+        AssertTrue(customers.IndexOf("CustomerDirectorMayProgress", StringComparison.Ordinal) >= 0, "CustomerDirector is gated until the main menu closes");
+        string gm = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/GunsmithGameManager.cs"));
+        AssertTrue(gm.IndexOf("MainMenuHoldsGameplay", StringComparison.Ordinal) >= 0, "the run does not start behind the main menu");
+        AssertTrue(hud.IndexOf("gm.StartNewRun()", StringComparison.Ordinal) >= 0, "Play starts a fresh run");
+
+        string viewmodel = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Weapons/CombatViewmodel.cs"));
+        AssertTrue(viewmodel.IndexOf("MaterialPropertyBlock", StringComparison.Ordinal) >= 0, "hit flash uses a shared property block");
+        AssertTrue(viewmodel.IndexOf("renderer.material", StringComparison.Ordinal) < 0, "hit flash does not instance renderer materials");
+        AssertTrue(viewmodel.IndexOf("ViewmodelLayer = 8", StringComparison.Ordinal) >= 0, "viewmodel uses named layer 8");
+
+        string tags = File.ReadAllText(Path.Combine(root, "ProjectSettings/TagManager.asset"));
+        AssertTrue(tags.IndexOf("Viewmodel", StringComparison.Ordinal) >= 0, "TagManager names the Viewmodel layer");
 
         string bootstrap = File.ReadAllText(Path.Combine(root, "Assets/Scripts/Core/ShopSceneBootstrap.cs"));
         AssertTrue(bootstrap.IndexOf("YardReadability.Ensure", StringComparison.Ordinal) >= 0, "bootstrap builds yard readability before nav bake");
@@ -154,6 +194,19 @@ public static class DemoArtUiTests
             dir = Path.GetFullPath(Path.Combine(dir, ".."));
         }
         return null;
+    }
+
+    private static int CountOccurrences(string text, string token)
+    {
+        int count = 0;
+        int index = 0;
+        while (true)
+        {
+            index = text.IndexOf(token, index, StringComparison.Ordinal);
+            if (index < 0) return count;
+            count++;
+            index += token.Length;
+        }
     }
 
     private static void AssertTrue(bool condition, string message)

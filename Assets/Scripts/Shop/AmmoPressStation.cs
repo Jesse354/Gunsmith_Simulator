@@ -29,6 +29,7 @@ public class AmmoPressStation : MonoBehaviour, IInteractable
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
+        if (!RunRules.DayNightProgressionAllowed(RunRules.MainMenuHoldsGameplay())) return;
 
         if (IsBusy)
         {

@@ -22,6 +22,8 @@ public class CombatViewmodel : MonoBehaviour
     private readonly List<Spark> sparks = new List<Spark>();
     private readonly List<HitFlash> flashes = new List<HitFlash>();
     private bool subscribedEnemyEvents;
+    private Attack cachedAttack;
+    private MaterialPropertyBlock flashBlock;
 
     private class Spark
     {
@@ -33,7 +35,6 @@ public class CombatViewmodel : MonoBehaviour
     private class HitFlash
     {
         public Renderer renderer;
-        public Color original;
         public float until;
     }
 
@@ -141,8 +142,8 @@ public class CombatViewmodel : MonoBehaviour
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm != null && (gm.Phase == GamePhase.Victory || gm.Phase == GamePhase.Defeat))
             return false;
-        Attack attack = FindFirstObjectByType<Attack>();
-        return attack != null && attack.currentWeapon != null;
+        if (cachedAttack == null) cachedAttack = FindFirstObjectByType<Attack>();
+        return cachedAttack != null && cachedAttack.currentWeapon != null;
     }
 
     private void BindCamera()
@@ -286,10 +287,14 @@ public class CombatViewmodel : MonoBehaviour
             }
             if (existing == null)
             {
-                existing = new HitFlash { renderer = renderer, original = renderer.material.color };
+                existing = new HitFlash { renderer = renderer };
                 flashes.Add(existing);
             }
-            renderer.material.color = Color.white;
+            if (flashBlock == null) flashBlock = new MaterialPropertyBlock();
+            flashBlock.Clear();
+            flashBlock.SetColor("_Color", Color.white);
+            flashBlock.SetColor("_BaseColor", Color.white);
+            renderer.SetPropertyBlock(flashBlock);
             existing.until = Time.time + RunRules.ZombieHitFlashSeconds;
         }
     }
@@ -306,7 +311,7 @@ public class CombatViewmodel : MonoBehaviour
             }
             if (Time.time >= flash.until)
             {
-                flash.renderer.material.color = flash.original;
+                flash.renderer.SetPropertyBlock(null);
                 flashes.RemoveAt(i);
             }
         }

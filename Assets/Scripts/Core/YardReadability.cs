@@ -46,6 +46,7 @@ public static class YardReadability
         post.transform.SetParent(root, true);
         post.transform.position = position;
         post.transform.localScale = new Vector3(0.16f, 0.7f, 0.16f);
+        DestroyPropCollider(post);
         Tint(post, DarkSteel);
     }
 
@@ -63,6 +64,7 @@ public static class YardReadability
         block.transform.SetParent(root, true);
         block.transform.position = position;
         block.transform.localScale = scale;
+        DestroyPropCollider(block);
         Tint(block, Concrete);
     }
 
@@ -73,9 +75,15 @@ public static class YardReadability
         strip.transform.SetParent(root, true);
         strip.transform.position = new Vector3(200f, 0.03f, RunRules.ShopBackDoorWorldZ);
         strip.transform.localScale = new Vector3(10.2f, 0.04f, 0.28f);
-        Collider col = strip.GetComponent<Collider>();
-        if (col != null) Object.Destroy(col);
+        DestroyPropCollider(strip);
         Tint(strip, BreachStrip);
+    }
+
+    private static void DestroyPropCollider(GameObject go)
+    {
+        if (go == null) return;
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) Object.DestroyImmediate(col);
     }
 
     private static void Tint(GameObject go, Color color)

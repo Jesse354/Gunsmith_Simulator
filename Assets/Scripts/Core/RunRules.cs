@@ -724,6 +724,21 @@ public static class RunRules
         return !SessionHasStartedPlay || PendingShowMainMenu;
     }
 
+    public static bool MainMenuHoldsGameplay()
+    {
+        return ShouldShowMainMenuOnLaunch();
+    }
+
+    public static bool CustomerDirectorMayProgress(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
+    public static bool DayNightProgressionAllowed(bool mainMenuHolding)
+    {
+        return !mainMenuHolding;
+    }
+
     public static void MarkPlaySessionStarted()
     {
         SessionHasStartedPlay = true;

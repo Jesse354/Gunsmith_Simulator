@@ -64,7 +64,7 @@ public class GunsmithGameManager : MonoBehaviour
         {
             BeginMorning(false);
         }
-        else
+        else if (!RunRules.MainMenuHoldsGameplay())
         {
             StartNewRun();
         }

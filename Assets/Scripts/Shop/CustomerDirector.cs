@@ -17,6 +17,7 @@ public class CustomerDirector : MonoBehaviour
     {
         GunsmithGameManager gm = GunsmithGameManager.Instance;
         if (gm == null) return;
+        if (!RunRules.CustomerDirectorMayProgress(RunRules.MainMenuHoldsGameplay())) return;
 
         if (gm.Phase == GamePhase.DayShift && lastDay != gm.Day)
             StartDay(gm.Day);
