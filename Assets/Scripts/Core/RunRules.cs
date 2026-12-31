@@ -45,7 +45,7 @@ public static class RunRules
     public const float AmmoPressBatchSeconds = 10f;
     public const int AmmoPressBatchSize = 10;
     public const int EmployeeWagePerDay = 40;
-    public const string StoneTooltip = "A smooth, polished stone. Feels oddly warm.";
+    public const string StoneTooltip = "Later failed night rewinds morning. Spent on use.";
     public const string StoneItemName = "Smooth Polished Stone";
 
     public static int CustomersForDay(int day)
@@ -708,12 +708,13 @@ public static class RunRules
     public const string ControlsPanelText =
         "WASD — Move\n" +
         "Mouse — Look\n" +
-        "E — Use station\n" +
-        "Esc — Close UI / Pause\n" +
-        "1–3 — Switch rack guns\n" +
-        "LMB — Fire · R — Reload · T — Cycle ammo type\n" +
-        "G — Toggle defense placement · 5–8 — Pick defense\n" +
-        "Q / Z or Scroll — Rotate defense (Yard Prep)";
+        "LMB — Fire\n" +
+        "R — Reload\n" +
+        "E — Use or interact\n" +
+        "G — Toggle defense placement\n" +
+        "Q / Z or Scroll — Rotate defense (Yard Prep)\n" +
+        "Esc — Pause\n" +
+        "1–3 — Switch rack guns · 5–8 — Pick defense · T — Cycle ammo";
 
     public static bool SessionHasStartedPlay;
     public static bool PendingShowMainMenu;

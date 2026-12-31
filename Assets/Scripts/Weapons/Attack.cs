@@ -158,6 +158,7 @@ public class Attack : MonoBehaviour
 
         if (shootOrigin == null) return;
 
+        DemoNightQa.RecordShot();
         Vector3 recoiledForward = shootOrigin.forward;
 
         for (int i = 0; i < projectileCount; i++)

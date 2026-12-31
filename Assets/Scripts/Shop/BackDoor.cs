@@ -42,7 +42,7 @@ public class BackDoor : MonoBehaviour, IInteractable
 
         gm.TryEnterYardPrep();
         ShopHud.ShowToast(goingToYard
-            ? "Yard prep: place defenses, load turrets, then ring the Start Night bell."
+            ? "Yard Prep: place defenses, load turrets, then ring the Start Night Bell."
             : "Back inside the shop. The yard stays open until you start the night.");
     }
 

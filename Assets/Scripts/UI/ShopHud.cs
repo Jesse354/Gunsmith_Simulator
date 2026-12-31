@@ -248,9 +248,11 @@ public class ShopHud : MonoBehaviour
         SetUiOpen(true);
         if (endText != null)
         {
+            GunsmithGameManager endGm = GunsmithGameManager.Instance;
+            int nightReached = endGm != null ? endGm.Day : 1;
             endText.text = phase == GamePhase.Victory
-                ? "VICTORY\nYou survived Night " + RunRules.TotalNights + ".\nPress Restart or Enter to start a new run."
-                : "RUN OVER\nThe shop fell. Press Restart or Enter to try again from Day 1.";
+                ? EndScreenUI.VictoryCopy()
+                : EndScreenUI.DefeatCopy(nightReached);
         }
     }
 
